@@ -1,4 +1,4 @@
-const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?output=csv';
+const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=0&single=true&output=csv';
 const sheetReturnUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?output=csv&gid=2128186552';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
 const ADMIN_DB_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
@@ -6,6 +6,9 @@ const ADMIN_DB_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQY
 let libraryCatalogCache = null;
 let _sessionInterval = null;
 let _borrowRequestsData = [];
+let _borrowRowsRaw = [];
+let _returnRowsRaw = [];
+let _returnedIds = new Set();
 
 async function fetchLibraryCatalog() {
     if (libraryCatalogCache) return libraryCatalogCache;
@@ -114,8 +117,8 @@ function handleQueryParams() {
     }, 500);
 }
 
-function formatTimestamp(value) {
-    if (!value) return '';
+function parseTimestampToDate(value) {
+    if (!value) return null;
     const strVal = String(value).trim();
     const num = Number(strVal);
     let d;
@@ -127,7 +130,13 @@ function formatTimestamp(value) {
         d = new Date(strVal);
     }
 
-    if (Number.isNaN(d.getTime())) return value;
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function formatTimestamp(value) {
+    if (!value) return '';
+    const d = parseTimestampToDate(value);
+    if (!d) return value;
 
     const pad = n => String(n).padStart(2, '0');
     return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -150,6 +159,13 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnProminentReturn) btnProminentReturn.addEventListener('click', (e) => { e.preventDefault(); openModal('returnChoiceModal'); });
     if (openBorrowNav) openBorrowNav.addEventListener('click', (e) => { e.preventDefault(); openModal('borrowChoiceModal'); });
     if (openReturnNav) openReturnNav.addEventListener('click', (e) => { e.preventDefault(); openModal('returnChoiceModal'); });
+
+    const adminDateFilter = document.getElementById('adminDateFilter');
+    if (adminDateFilter) {
+        adminDateFilter.addEventListener('change', () => {
+            renderAllAdminTables();
+        });
+    }
 
     setupFormSubmission('borrowIsbnForm', 'Borrow', () => ({
         isbn: document.getElementById('borrowIsbnInput').value,
@@ -227,13 +243,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     const dataContainer = document.getElementById('data-container');
-    if (dataContainer) {
-        fetchData(dataContainer);
-    }
-
     const dataContainer1 = document.getElementById('data-container1');
-    if (dataContainer1) {
-        fetchReturnData(dataContainer1);
+    if (dataContainer || dataContainer1) {
+        loadAdminRequestsData(dataContainer, dataContainer1);
     }
 
     const massContainer = document.getElementById('massIsbnContainer');
@@ -678,16 +690,7 @@ function parseCSV(text) {
     });
 }
 
-function renderSheetRows(container, rows) {
-    if (!rows || rows.length === 0) {
-        container.innerHTML = '<p>No data available.</p>';
-        return;
-    }
-
-    const headers = rows[0].map(h => h || '');
-    let maxCols = headers.length;
-    rows.forEach(row => { if (row.length > maxCols) maxCols = row.length; });
-
+function getColumnIndices(headers) {
     let returnedIndex = headers.findIndex(h => (h || '').toLowerCase().includes('returned'));
     if (returnedIndex === -1) returnedIndex = 8;
 
@@ -697,6 +700,50 @@ function renderSheetRows(container, rows) {
     });
     if (reqIdIndex === -1) reqIdIndex = 1;
 
+    return { returnedIndex, reqIdIndex };
+}
+
+function filterRowsByDate(rows, daysValue) {
+    if (!rows || rows.length <= 1 || !daysValue || daysValue === 'all') {
+        return rows;
+    }
+    const days = parseInt(daysValue, 10);
+    if (Number.isNaN(days)) return rows;
+
+    const cutoffMs = Date.now() - (days * 24 * 60 * 60 * 1000);
+    const header = rows[0];
+    const filtered = rows.slice(1).filter(rowData => {
+        const d = parseTimestampToDate(rowData[0]);
+        if (!d) return true;
+        return d.getTime() >= cutoffMs;
+    });
+    return [header, ...filtered];
+}
+
+function isRowOverdue(rowTimestamp) {
+    const d = parseTimestampToDate(rowTimestamp);
+    if (!d) return false;
+    const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+    return (Date.now() - d.getTime()) > fourteenDaysMs;
+}
+
+function renderSheetRows(container, rows, tableType) {
+    if (!rows || rows.length === 0) {
+        container.innerHTML = '<p>No data available.</p>';
+        return;
+    }
+
+    const headers = rows[0].map(h => h || '');
+    let maxCols = headers.length;
+    rows.forEach(row => { if (row.length > maxCols) maxCols = row.length; });
+
+    const { returnedIndex, reqIdIndex } = getColumnIndices(headers);
+
+    if (rows.length === 1) {
+        container.innerHTML = '<p>No requests found for the selected time range.</p>';
+        return;
+    }
+
     let tableHtml = '<table><thead><tr>';
     for (let i = 0; i < maxCols; i++) {
         tableHtml += `<th>${headers[i] || `Col ${i + 1}`}</th>`;
@@ -705,10 +752,20 @@ function renderSheetRows(container, rows) {
     tableHtml += '</tr></thead><tbody>';
 
     rows.slice(1).forEach(rowData => {
+        const reqId = (rowData[reqIdIndex] || '').toString().trim();
+        const reqIdUpper = reqId.toUpperCase();
         const returnedVal = (rowData[returnedIndex] || '').toString().trim().toUpperCase();
-        const isReturned = returnedVal === 'Y' || returnedVal === 'YES' || returnedVal === 'RETURNED';
-        const reqId = rowData[reqIdIndex] || '';
-        const rowStyle = isReturned ? 'text-decoration: line-through; color: green; font-weight: bold;' : '';
+        const isExplicitlyReturned = returnedVal === 'Y' || returnedVal === 'YES' || returnedVal === 'RETURNED';
+        const isMatchedReturned = reqIdUpper !== '' && _returnedIds.has(reqIdUpper);
+        const isReturned = isExplicitlyReturned || isMatchedReturned;
+        const overdue = !isReturned && isRowOverdue(rowData[0]);
+
+        let rowStyle = 'background-color: #fff9c4;';
+        if (isReturned) {
+            rowStyle = 'background-color: #d4edda; color: #155724; font-weight: bold;';
+        } else if (overdue) {
+            rowStyle = 'background-color: #f8d7da; color: #721c24; font-weight: bold;';
+        }
 
         tableHtml += `<tr style="${rowStyle}">`;
 
@@ -717,17 +774,18 @@ function renderSheetRows(container, rows) {
             if (i === 0) {
                 cell = formatTimestamp(cell);
             }
-            if (i === returnedIndex) {
-                cell = isReturned ? 'Y' : cell;
+            if (i === returnedIndex && isReturned) {
+                cell = 'Y';
             }
             const safeCell = String(cell).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             tableHtml += `<td>${safeCell}</td>`;
         }
 
         if (!isReturned) {
-            tableHtml += `<td><button class="action-btn return-btn" style="padding: 5px 15px; font-size: 1rem; min-width: auto;" data-reqid="${reqId}">Mark as Returned</button></td>`;
+            const safeReqId = reqId.replace(/"/g, '&quot;');
+            tableHtml += `<td><button class="action-btn return-btn" style="padding: 5px 15px; font-size: 0.95rem; min-width: auto; margin-top: 0;" data-reqid="${safeReqId}" data-table="${tableType}">Mark as Returned</button></td>`;
         } else {
-            tableHtml += '<td>Completed</td>';
+            tableHtml += '<td>Returned</td>';
         }
 
         tableHtml += '</tr>';
@@ -740,63 +798,109 @@ function renderSheetRows(container, rows) {
     returnBtns.forEach(btn => {
         btn.addEventListener('click', function() {
             const reqId = this.getAttribute('data-reqid');
-            const row = this.closest('tr');
-            markAsReturned(row, reqId, returnedIndex);
+            markAsReturned(reqId);
         });
     });
 }
 
-async function fetchData(container) {
+function renderAllAdminTables() {
+    const filterEl = document.getElementById('adminDateFilter');
+    const daysValue = filterEl ? filterEl.value : '30';
+
+    const dataContainer = document.getElementById('data-container');
+    if (dataContainer && _borrowRowsRaw.length > 0) {
+        renderSheetRows(dataContainer, filterRowsByDate(_borrowRowsRaw, daysValue), 'borrow');
+    }
+
+    const dataContainer1 = document.getElementById('data-container1');
+    if (dataContainer1 && _returnRowsRaw.length > 0) {
+        renderSheetRows(dataContainer1, filterRowsByDate(_returnRowsRaw, daysValue), 'return');
+    }
+}
+
+function rebuildReturnedIds() {
+    _returnedIds = new Set();
+
+    if (_returnRowsRaw.length > 1) {
+        const retHeaders = _returnRowsRaw[0].map(h => h || '');
+        const { reqIdIndex } = getColumnIndices(retHeaders);
+        _returnRowsRaw.slice(1).forEach(r => {
+            const id = (r[reqIdIndex] || '').toString().trim().toUpperCase();
+            if (id) _returnedIds.add(id);
+        });
+    }
+
+    if (_borrowRowsRaw.length > 1) {
+        const borHeaders = _borrowRowsRaw[0].map(h => h || '');
+        const { returnedIndex, reqIdIndex } = getColumnIndices(borHeaders);
+        _borrowRowsRaw.slice(1).forEach(r => {
+            const status = (r[returnedIndex] || '').toString().trim().toUpperCase();
+            if (status === 'Y' || status === 'YES' || status === 'RETURNED') {
+                const id = (r[reqIdIndex] || '').toString().trim().toUpperCase();
+                if (id) _returnedIds.add(id);
+            }
+        });
+    }
+}
+
+async function loadAdminRequestsData(borrowContainer, returnContainer) {
     try {
-        const response = await fetch(sheetUrl);
-        if (!response.ok) throw new Error('Network response was not ok');
+        const [borrowRes, returnRes] = await Promise.all([
+            fetch(sheetUrl, { cache: 'no-store' }),
+            fetch(sheetReturnUrl, { cache: 'no-store' })
+        ]);
 
-        const textData = await response.text();
-        const rows = parseCSV(textData);
-
-        _borrowRequestsData = [];
-        if (rows.length > 1) {
-            rows.slice(1).forEach(r => {
-                _borrowRequestsData.push({
-                    timestamp: r[0] || '',
-                    requestId: r[1] || '',
-                    isbn: r[2] || '',
-                    title: r[3] || '',
-                    author: r[4] || '',
-                    name: r[5] || '',
-                    room: r[6] || ''
+        if (borrowRes.ok) {
+            const borrowText = await borrowRes.text();
+            _borrowRowsRaw = parseCSV(borrowText);
+            _borrowRequestsData = [];
+            if (_borrowRowsRaw.length > 1) {
+                _borrowRowsRaw.slice(1).forEach(r => {
+                    _borrowRequestsData.push({
+                        timestamp: r[0] || '',
+                        requestId: r[1] || '',
+                        isbn: r[2] || '',
+                        title: r[3] || '',
+                        author: r[4] || '',
+                        name: r[5] || '',
+                        room: r[6] || ''
+                    });
                 });
-            });
+            }
+        } else if (borrowContainer) {
+            borrowContainer.innerHTML = '<p>Could not load borrow data.</p>';
         }
 
-        renderSheetRows(container, rows);
+        if (returnRes.ok) {
+            const returnText = await returnRes.text();
+            _returnRowsRaw = parseCSV(returnText);
+        } else if (returnContainer) {
+            returnContainer.innerHTML = '<p>Could not load return data.</p>';
+        }
+
+        rebuildReturnedIds();
+        renderAllAdminTables();
     } catch (error) {
         console.error(error);
-        if (container) container.innerHTML = '<p>Could not load data.</p>';
+        if (borrowContainer) borrowContainer.innerHTML = '<p>Could not load data.</p>';
+        if (returnContainer) returnContainer.innerHTML = '<p>Could not load return data.</p>';
     }
 }
 
-async function fetchReturnData(container) {
-    try {
-        const response = await fetch(sheetReturnUrl);
-        if (!response.ok) throw new Error('Network response was not ok');
-
-        const textData = await response.text();
-        const rows = parseCSV(textData);
-        renderSheetRows(container, rows);
-    } catch (error) {
-        console.error(error);
-        if (container) container.innerHTML = '<p>Could not load return data.</p>';
+function markAsReturned(reqId) {
+    if (!reqId) {
+        alert("Missing Request ID for this row.");
+        return;
     }
-}
 
-function markAsReturned(row, reqId, returnedIndex) {
     const data = {
         sheetTarget: "MarkReturned",
         action: "markReturned",
         type: "Return",
         requestId: reqId,
-        returned: "Y"
+        requestID: reqId,
+        returned: "Y",
+        timestamp: new Date().getTime()
     };
 
     fetch(SCRIPT_URL, {
@@ -805,26 +909,13 @@ function markAsReturned(row, reqId, returnedIndex) {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(data)
     }).then(() => {
-        alert("Marked as returned successfully!");
+        _returnedIds.add(reqId.toString().trim().toUpperCase());
+        renderAllAdminTables();
+        alert(`Request ${reqId} marked as returned in the database!`);
     }).catch(error => {
         console.error(error);
+        alert("Error sending return update to Google Sheet.");
     });
-
-    if (row) {
-        row.style.textDecoration = 'line-through';
-        row.style.color = 'green';
-        row.style.fontWeight = 'bold';
-
-        const cells = row.querySelectorAll('td');
-        if (returnedIndex >= 0 && cells[returnedIndex]) {
-            cells[returnedIndex].textContent = 'Y';
-        }
-
-        const actionCell = cells[cells.length - 1];
-        if (actionCell) {
-            actionCell.innerHTML = 'Completed';
-        }
-    }
 }
 
 function setupReturnSearch() {
@@ -845,8 +936,9 @@ function setupReturnSearch() {
             const matches = _borrowRequestsData.filter(item =>
                 (item.requestId && item.requestId.toLowerCase().includes(query)) ||
                 (item.name && item.name.toLowerCase().includes(query)) ||
+                (item.isbn && item.isbn.toLowerCase().includes(query)) ||
                 (item.title && item.title.toLowerCase().includes(query))
-            ).slice(0, 3);
+            ).slice(0, 8);
 
             if (matches.length === 0) {
                 dropdown.style.display = 'none';
@@ -857,7 +949,7 @@ function setupReturnSearch() {
             matches.forEach(m => {
                 const itemDiv = document.createElement('div');
                 itemDiv.className = 'search-item';
-                itemDiv.innerHTML = `<strong>${m.requestId}</strong> | ${m.title} | ${m.name} <br><small>${formatTimestamp(m.timestamp)}</small>`;
+                itemDiv.innerHTML = `<strong>${m.requestId}</strong> | ${m.title} | ${m.name} | ISBN: ${m.isbn || 'N/A'} <br><small>${formatTimestamp(m.timestamp)}</small>`;
                 itemDiv.addEventListener('click', () => {
                     input.value = m.requestId;
                     if (titleId && document.getElementById(titleId)) document.getElementById(titleId).value = m.title;
