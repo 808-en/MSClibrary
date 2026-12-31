@@ -3,6 +3,11 @@ const sheetReturnUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVn
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
 const ADMIN_DB_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
 
+const BOTM_MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
 let libraryCatalogCache = null;
 let _sessionInterval = null;
 let _borrowRequestsData = [];
@@ -10,11 +15,27 @@ let _borrowRowsRaw = [];
 let _returnRowsRaw = [];
 let _returnedIds = new Set();
 
+function getOpenLibraryCoverUrl(isbn, size = 'L') {
+    const cleanIsbn = String(isbn || '').replace(/[^0-9X]/gi, '');
+    if (!cleanIsbn) return '';
+    return `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(cleanIsbn)}-${size}.jpg`;
+}
+
+function verifyImageUrl(url) {
+    return new Promise(resolve => {
+        if (!url) return resolve('');
+        const img = new Image();
+        img.onload = () => resolve(img.naturalWidth > 1 ? url : '');
+        img.onerror = () => resolve('');
+        img.src = url;
+    });
+}
+
 async function fetchLibraryCatalog() {
     if (libraryCatalogCache) return libraryCatalogCache;
     try {
         const SHEET_ID = '1ZfFEooX7fWIMA9tMZlxcUndPfw2ebSHGJMLRIoyzyO0';
-        const SHEET_NAME = 'Library Catalog';
+        const SHEET_NAME = 'Catalog';
         const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
         const res = await fetch(CSV_URL);
         const text = await res.text();
@@ -279,11 +300,13 @@ document.addEventListener('DOMContentLoaded', function() {
             const isbn = document.getElementById('addNormalIsbn').value.trim();
             const details = await fetchBookDetailsFromAPI(isbn);
             if (details) {
-                if (document.getElementById('addNormalTitle')) document.getElementById('addNormalTitle').value = details.title;
-                if (document.getElementById('addNormalAuthor')) document.getElementById('addNormalAuthor').value = details.author;
-                if (document.getElementById('addNormalGenre')) document.getElementById('addNormalGenre').value = details.genre;
-                if (document.getElementById('addNormalSynopsis')) document.getElementById('addNormalSynopsis').value = details.synopsis;
-                if (document.getElementById('addNormalCover')) document.getElementById('addNormalCover').value = details.cover;
+                if (document.getElementById('addNormalTitle') && details.title) document.getElementById('addNormalTitle').value = details.title;
+                if (document.getElementById('addNormalAuthor') && details.author) document.getElementById('addNormalAuthor').value = details.author;
+                if (document.getElementById('addNormalGenre') && details.genre) document.getElementById('addNormalGenre').value = details.genre;
+                if (document.getElementById('addNormalSynopsis') && details.synopsis) document.getElementById('addNormalSynopsis').value = details.synopsis;
+                if (document.getElementById('addNormalCover')) {
+                    document.getElementById('addNormalCover').value = details.cover || 'ERR_Cover_Image.jpeg';
+                }
             } else {
                 alert("Book details not found automatically. You may enter them manually.");
             }
@@ -294,9 +317,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (normalForm) {
         normalForm.addEventListener('submit', function(e) {
             e.preventDefault();
+            const coverVal = document.getElementById('addNormalCover').value.trim();
             const data = {
                 action: "addBook",
-                sheetTarget: "Library Catalog",
+                sheetTarget: "Catalog",
                 isbn: document.getElementById('addNormalIsbn') ? document.getElementById('addNormalIsbn').value : '',
                 title: document.getElementById('addNormalTitle').value,
                 author: document.getElementById('addNormalAuthor').value,
@@ -304,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 grade: document.getElementById('addNormalGrade').value,
                 msc: document.getElementById('addNormalMsc').value,
                 synopsis: document.getElementById('addNormalSynopsis').value,
-                cover: document.getElementById('addNormalCover').value,
+                cover: coverVal || 'ERR_Cover_Image.jpeg',
                 quantity: document.getElementById('addNormalQuantity').value
             };
             fetch(SCRIPT_URL, {
@@ -313,6 +337,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(data)
             }).then(() => {
+                libraryCatalogCache = null;
                 alert("Book added successfully.");
                 normalForm.reset();
                 closeModal('addBookModal');
@@ -334,8 +359,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     const details = await fetchBookDetailsFromAPI(isbn);
                     if (details) {
                         details.isbn = isbn;
+                        details.cover = details.cover || 'ERR_Cover_Image.jpeg';
                         books.push(details);
                     } else {
+                        const verifiedCover = await verifyImageUrl(getOpenLibraryCoverUrl(isbn, 'L'));
                         books.push({
                             isbn: isbn,
                             title: 'Unknown Title (' + isbn + ')',
@@ -344,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             grade: '',
                             msc: '',
                             synopsis: '',
-                            cover: '',
+                            cover: verifiedCover || 'ERR_Cover_Image.jpeg',
                             quantity: 1
                         });
                     }
@@ -354,13 +381,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 alert("No valid books found to add.");
                 return;
             }
-            const data = { action: "addMass", sheetTarget: "Library Catalog", books: books };
+            const data = { action: "addMass", sheetTarget: "Catalog", books: books };
             fetch(SCRIPT_URL, {
                 method: 'POST',
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(data)
             }).then(() => {
+                libraryCatalogCache = null;
                 alert(books.length + " books added successfully.");
                 massForm.reset();
                 closeModal('addBookModal');
@@ -408,13 +436,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             const rows = Array.from(checked).map(cb => parseInt(cb.value, 10));
-            const payload = JSON.stringify({ action: "deleteSelected", sheetTarget: "Library Catalog", rows: rows });
+            const payload = JSON.stringify({ action: "deleteSelected", sheetTarget: "Catalog", rows: rows });
             fetch(SCRIPT_URL, {
                 method: 'POST',
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: payload
             }).then(() => {
+                libraryCatalogCache = null;
                 alert('Deletion requested successfully.');
                 setTimeout(fetchDeleteChartData, 1500);
             });
@@ -426,13 +455,14 @@ document.addEventListener('DOMContentLoaded', function() {
         btnDelAll.addEventListener('click', () => {
             if (confirm("Are you sure you want to delete ALL books?")) {
                 if (confirm("FINAL WARNING: Click OK to delete the entire library database.")) {
-                    const payload = JSON.stringify({ action: "deleteAll", sheetTarget: "Library Catalog" });
+                    const payload = JSON.stringify({ action: "deleteAll", sheetTarget: "Catalog" });
                     fetch(SCRIPT_URL, {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: payload
                     }).then(() => {
+                        libraryCatalogCache = null;
                         alert('All books deleted.');
                         setTimeout(fetchDeleteChartData, 1500);
                     });
@@ -572,7 +602,7 @@ function setupFormSubmission(formId, type, dataExtractor, modalId) {
 
 async function fetchBookDetailsFromAPI(isbn) {
     if (!isbn) return null;
-    const cleanIsbn = isbn.replace(/[^0-9X]/gi, '');
+    const cleanIsbn = String(isbn || '').replace(/[^0-9X]/gi, '');
     if (!cleanIsbn) return null;
 
     try {
@@ -582,13 +612,15 @@ async function fetchBookDetailsFromAPI(isbn) {
             const key = Object.keys(data)[0];
             if (key && data[key]) {
                 const book = data[key];
+                const apiCover = book.cover ? (book.cover.large || book.cover.medium || book.cover.small || '') : '';
+                const fallbackCover = apiCover || await verifyImageUrl(getOpenLibraryCoverUrl(cleanIsbn, 'L'));
 
                 return {
                     title: book.title || '',
                     author: book.authors ? book.authors.map(a => a.name).join(', ') : '',
                     genre: book.subjects ? book.subjects.slice(0, 3).map(s => (typeof s === 'string' ? s : s.name)).join(', ') : '',
                     synopsis: typeof book.description === 'string' ? book.description : (book.description && book.description.value) || '',
-                    cover: book.cover ? (book.cover.large || book.cover.medium || book.cover.small || '') : '',
+                    cover: fallbackCover,
                     grade: '',
                     msc: '',
                     quantity: 1
@@ -597,6 +629,20 @@ async function fetchBookDetailsFromAPI(isbn) {
         }
     } catch (e) {
         console.error('Error fetching from Open Library:', e);
+    }
+
+    const directCover = await verifyImageUrl(getOpenLibraryCoverUrl(cleanIsbn, 'L'));
+    if (directCover) {
+        return {
+            title: '',
+            author: '',
+            genre: '',
+            synopsis: '',
+            cover: directCover,
+            grade: '',
+            msc: '',
+            quantity: 1
+        };
     }
 
     return null;
@@ -632,6 +678,7 @@ function submitToGoogleSheet(data, generatedId) {
     fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: payload
     }).then(() => {
@@ -795,18 +842,18 @@ function renderSheetRows(container, rows, tableType) {
     container.innerHTML = tableHtml;
 
     const returnBtns = container.querySelectorAll('.return-btn');
-returnBtns.forEach(btn => {
-    btn.addEventListener('click', function() {
-        const reqId = this.getAttribute('data-reqid');
-        const tr = this.closest('tr');
-        const cells = tr ? Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim()) : [];
-        markAsReturned(reqId, {
-            isbn: cells[2] || '',
-            title: cells[3] || '',
-            name: cells[5] || ''
+    returnBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const reqId = this.getAttribute('data-reqid');
+            const tr = this.closest('tr');
+            const cells = tr ? Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim()) : [];
+            markAsReturned(reqId, {
+                isbn: cells[2] || '',
+                title: cells[3] || '',
+                name: cells[5] || ''
+            });
         });
     });
-});
 }
 
 function renderAllAdminTables() {
@@ -933,6 +980,7 @@ function markAsReturned(reqId, rowMeta = {}) {
         alert("Error sending return update to Google Sheet.");
     });
 }
+
 function setupReturnSearch() {
     const attachSearch = (inputId, dropdownId, titleId, authorId, nameId, roomId, isbnId) => {
         const input = document.getElementById(inputId);
@@ -997,17 +1045,60 @@ function toggleAutofillStrikethrough(enable, fieldIds) {
     });
 }
 
+function parseBotmRow(row) {
+    const rawMonth = (row[0] || '').trim();
+    const title = (row[1] || '').trim() || 'Unknown Title';
+    const author = (row[2] || '').trim() || 'Unknown Author';
+    const col3 = (row[3] || '').trim();
+    const col4 = (row[4] || '').trim();
+
+    let month = rawMonth;
+    let year = '';
+
+    const yearMatch = rawMonth.match(/\b(19|20)\d{2}\b/);
+    if (yearMatch) {
+        year = yearMatch[0];
+        month = rawMonth.replace(yearMatch[0], '').trim();
+    } else if (/^(19|20)\d{2}$/.test(col3)) {
+        year = col3;
+    } else if (/^(19|20)\d{2}$/.test(col4)) {
+        year = col4;
+    }
+
+    const monthIndex = BOTM_MONTH_NAMES.findIndex(
+        m => m.toLowerCase() === month.toLowerCase()
+    );
+
+    return {
+        month: monthIndex >= 0 ? BOTM_MONTH_NAMES[monthIndex] : month,
+        monthIndex,
+        year,
+        title,
+        author
+    };
+}
+
 function setupBotmForm() {
     const form = document.getElementById('botmForm');
     if (form) {
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
             const isbnEl = document.getElementById('botmIsbn') || document.getElementById('botmIsbnInput');
+            const monthVal = document.getElementById('botmMonth') ? document.getElementById('botmMonth').value : '';
+            const yearVal = document.getElementById('botmYear') ? document.getElementById('botmYear').value.trim() : '';
+
+            if (!/^(19|20)\d{2}$/.test(yearVal)) {
+                alert("Please enter a valid 4-digit year for the Book of the Month.");
+                return;
+            }
+
             const botmData = {
                 action: "updateBotm",
                 sheetTarget: "BOTM",
                 isbn: isbnEl ? isbnEl.value : '',
-                month: document.getElementById('botmMonth') ? document.getElementById('botmMonth').value : '',
+                month: monthVal,
+                year: Number(yearVal),
+                monthLabel: `${monthVal} ${yearVal}`,
                 title: document.getElementById('botmTitle') ? document.getElementById('botmTitle').value : '',
                 author: document.getElementById('botmAuthor') ? document.getElementById('botmAuthor').value : '',
                 timestamp: new Date().getTime()
@@ -1017,6 +1108,7 @@ function setupBotmForm() {
                 await fetch(SCRIPT_URL, {
                     method: 'POST',
                     mode: 'no-cors',
+                    redirect: 'follow',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(botmData)
                 });
@@ -1054,19 +1146,30 @@ async function fetchBotm() {
         const textData = await response.text();
         const rows = parseCSV(textData);
 
+        const now = new Date();
+        const currentMonth = BOTM_MONTH_NAMES[now.getMonth()];
+        const currentYear = String(now.getFullYear());
+
+        const mEl = document.getElementById('botmMonthDisplay');
+        const tEl = document.getElementById('botmTitleDisplay');
+        const aEl = document.getElementById('botmAuthorDisplay');
+
         if (rows.length > 1) {
-            const latest = rows[rows.length - 1];
-            const month = latest[0] || 'N/A';
-            const title = latest[1] || 'Unknown Title';
-            const author = latest[2] || 'Unknown Author';
+            const parsed = rows.slice(1).map(parseBotmRow);
+            const matches = parsed.filter(
+                entry => entry.month === currentMonth && entry.year === currentYear
+            );
+            const active = matches.length > 0 ? matches[matches.length - 1] : null;
 
-            const mEl = document.getElementById('botmMonthDisplay');
-            const tEl = document.getElementById('botmTitleDisplay');
-            const aEl = document.getElementById('botmAuthorDisplay');
-
-            if (mEl) mEl.innerHTML = `<strong>Month:</strong> ${month}`;
-            if (tEl) tEl.innerHTML = `<strong>Title:</strong> ${title}`;
-            if (aEl) aEl.innerHTML = `<strong>Author:</strong> ${author}`;
+            if (active) {
+                if (mEl) mEl.innerHTML = `<strong>Month:</strong> ${active.month} ${active.year}`;
+                if (tEl) tEl.innerHTML = `<strong>Title:</strong> ${active.title}`;
+                if (aEl) aEl.innerHTML = `<strong>Author:</strong> ${active.author}`;
+            } else {
+                if (mEl) mEl.innerHTML = `<strong>Month:</strong> ${currentMonth} ${currentYear}`;
+                if (tEl) tEl.innerHTML = `<strong>Title:</strong> No book scheduled for ${currentMonth} ${currentYear}`;
+                if (aEl) aEl.innerHTML = `<strong>Author:</strong> —`;
+            }
         }
     } catch (error) {
         console.error('Error fetching Book of the Month:', error);
@@ -1084,13 +1187,27 @@ async function fetchUpcomingBotm() {
             previewEl.innerHTML = '<p style="color:#6c757d;text-align:center;margin:0;font-size:0.9rem;">No upcoming schedule found.</p>';
             return;
         }
-        const items = rows.slice(1).reverse().map(r => {
-            const month = r[0] || 'N/A';
-            const title = r[1] || 'Unknown Title';
-            const author = r[2] || 'Unknown Author';
-            return `<div style="padding:6px 4px;border-bottom:1px solid #dee2e6;font-size:0.9rem;"><strong>${month}:</strong> ${title} — <em>${author}</em></div>`;
-        });
-        previewEl.innerHTML = items.join('');
+
+        const now = new Date();
+        const currentKey = now.getFullYear() * 12 + now.getMonth();
+
+        const upcoming = rows.slice(1)
+            .map(parseBotmRow)
+            .filter(entry => {
+                if (!entry.year || entry.monthIndex < 0) return false;
+                const entryKey = Number(entry.year) * 12 + entry.monthIndex;
+                return entryKey >= currentKey;
+            })
+            .sort((a, b) => (Number(a.year) * 12 + a.monthIndex) - (Number(b.year) * 12 + b.monthIndex));
+
+        if (upcoming.length === 0) {
+            previewEl.innerHTML = '<p style="color:#6c757d;text-align:center;margin:0;font-size:0.9rem;">No upcoming books scheduled with a year.</p>';
+            return;
+        }
+
+        previewEl.innerHTML = upcoming.map(entry =>
+            `<div style="padding:6px 4px;border-bottom:1px solid #dee2e6;font-size:0.9rem;"><strong>${entry.month} ${entry.year}:</strong> ${entry.title} — <em>${entry.author}</em></div>`
+        ).join('');
     } catch (error) {
         previewEl.innerHTML = '<p style="color:#dc3545;text-align:center;margin:0;font-size:0.9rem;">Could not load schedule.</p>';
     }
@@ -1114,6 +1231,7 @@ function setupChangelogForm() {
                 await fetch(SCRIPT_URL, {
                     method: 'POST',
                     mode: 'no-cors',
+                    redirect: 'follow',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(changelogData)
                 });
