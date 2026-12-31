@@ -490,44 +490,93 @@ document.addEventListener('DOMContentLoaded', function() {
     handleQueryParams();
 });
 
-function initSessionTimer() {
-    const isAdminPage = window.location.pathname.includes('admin.html');
-    const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true';
-    const loginTime = parseInt(sessionStorage.getItem('loginTime') || '0', 10);
-    const sessionDuration = 20 * 60 * 1000;
+const ADMIN_SESSION_KEY = 'msclibrary_admin_session';
+const ADMIN_SESSION_DURATION_MS = 20 * 60 * 1000;
 
-    if (isAdminPage) {
-        if (!isLoggedIn || !loginTime || (Date.now() - loginTime > sessionDuration)) {
+function readAdminSession() {
+    try {
+        const rawSession = localStorage.getItem(ADMIN_SESSION_KEY);
+        if (!rawSession) return null;
+
+        const session = JSON.parse(rawSession);
+        const now = Date.now();
+        const validToken = typeof session.token === 'string' && /^[a-f0-9]{64}$/.test(session.token);
+        const validTimes = Number.isSafeInteger(session.createdAt)
+            && Number.isSafeInteger(session.expiresAt)
+            && session.createdAt <= now
+            && session.expiresAt === session.createdAt + ADMIN_SESSION_DURATION_MS;
+
+        return validToken && validTimes && session.expiresAt > now ? session : null;
+    } catch (error) {
+        console.error('Unable to read admin session:', error);
+        return null;
+    }
+}
+
+function clearAdminSession() {
+    try {
+        localStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch (error) {
+        console.error('Unable to clear admin session:', error);
+    }
+
+    try {
+        sessionStorage.removeItem('teacherUnlocked');
+        sessionStorage.removeItem('teacherCode');
+        sessionStorage.removeItem('msc_code_key');
+    } catch (error) {
+        console.error('Unable to clear temporary admin credentials:', error);
+    }
+}
+
+function initSessionTimer() {
+    if (!window.location.pathname.includes('admin.html')) return;
+
+    const session = readAdminSession();
+    if (!session) {
+        logout();
+        return;
+    }
+
+    const countdownEl = document.getElementById('sessionCountdown');
+    const updateCountdown = () => {
+        const remainingMs = session.expiresAt - Date.now();
+        if (remainingMs <= 0) {
             logout();
             return;
         }
 
-        const countdownEl = document.getElementById('sessionCountdown');
-        if (_sessionInterval) clearInterval(_sessionInterval);
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        if (countdownEl) {
+            countdownEl.textContent = `Session: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+    };
 
-        _sessionInterval = setInterval(() => {
-            const remainingMs = sessionDuration - (Date.now() - loginTime);
-            if (remainingMs <= 0) {
-                clearInterval(_sessionInterval);
-                alert("Session expired. Automatically logging out.");
-                logout();
-            } else {
-                const totalSec = Math.floor(remainingMs / 1000);
-                const mins = Math.floor(totalSec / 60);
-                const secs = totalSec % 60;
-                if (countdownEl) {
-                    countdownEl.textContent = `Session: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-                }
-            }
-        }, 1000);
-    }
+    if (_sessionInterval) clearInterval(_sessionInterval);
+    updateCountdown();
+    _sessionInterval = setInterval(updateCountdown, 250);
+
+    window.addEventListener('pagehide', clearAdminSession);
+    window.addEventListener('pageshow', () => {
+        if (!readAdminSession()) logout();
+    });
+    window.addEventListener('storage', event => {
+        if (event.key === ADMIN_SESSION_KEY && !readAdminSession()) logout();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !readAdminSession()) logout();
+    });
 }
 
 function logout() {
-    sessionStorage.removeItem('adminLoggedIn');
-    sessionStorage.removeItem('loginTime');
-    sessionStorage.removeItem('teacherUnlocked');
-    window.location.href = "index.html";
+    if (_sessionInterval) {
+        clearInterval(_sessionInterval);
+        _sessionInterval = null;
+    }
+    clearAdminSession();
+    window.location.href = 'login.html';
 }
 
 function setupTeacherControls() {
