@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - MSC Book Collection</title>
     <link rel="stylesheet" href="style.css">
+    <script>
+  (function () {
+    try {
+      const raw = localStorage.getItem('msc_admin_session');
+      const session = raw ? JSON.parse(raw) : null;
+      const valid = session && typeof session.token === 'string' && session.token.length >= 16 && Date.now() < session.expiresAt;
+      if (!valid) {
+        localStorage.removeItem('msc_admin_session');
+        window.location.replace('login.html');
+      }
+    } catch (e) {
+      localStorage.removeItem('msc_admin_session');
+      window.location.replace('login.html');
+    }
+  })();
+</script>
 
     <style>
         .countdown-container {
