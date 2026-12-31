@@ -24,7 +24,7 @@ header {
 }
 .navbar2 {
     background-color: #333;
-    color: black;
+    color: white;
 }
 .navbar ul, .navbar2 ul {
     list-style: none;
@@ -117,7 +117,6 @@ footer {
     color: white;
     text-align: center;
     padding: 1em 0;
-    bottom: 0;
     width: 100%;
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
@@ -188,17 +187,19 @@ th {
     background-color: #e07b00;
     transform: translateY(-2px);
 }
-.changelog-link-btn {
+.changelog-link-btn,
+.explore-button {
     display: inline-block;
     background-color: #007bff;
     color: white;
     text-decoration: none;
-    padding: 8px 16px;
+    padding: 10px 18px;
     border-radius: 6px;
     font-weight: bold;
     transition: background-color 0.2s ease;
 }
-.changelog-link-btn:hover {
+.changelog-link-btn:hover,
+.explore-button:hover {
     background-color: #0056b3;
 }
 .choice-modal-content {
@@ -219,21 +220,21 @@ th {
     background-color: #0056b3;
 }
 .modal {
-    display: none; 
-    position: fixed; 
-    z-index: 1000; 
+    display: none;
+    position: fixed;
+    z-index: 1000;
     left: 0;
     top: 0;
-    width: 100%; 
-    height: 100%; 
-    overflow: auto; 
-    background-color: rgba(0,0,0,0.6); 
-    justify-content: center; 
-    align-items: center; 
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.6);
+    justify-content: center;
+    align-items: center;
 }
 .modal-content, .overlay-content {
     background-color: #fefefe;
-    margin: auto; 
+    margin: auto;
     padding: 30px;
     border-radius: 10px;
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
@@ -280,7 +281,7 @@ th {
 .form-group textarea,
 .mass-isbn-input,
 #deleteSearchInput {
-    width: 100%; 
+    width: 100%;
     padding: 12px;
     border: 1px solid #ced4da;
     border-radius: 6px;
@@ -383,7 +384,6 @@ button[type="submit"]:hover {
     display: flex;
 }
 
-/* Search Dropdown Styles */
 .search-dropdown {
     position: absolute;
     top: 100%;
