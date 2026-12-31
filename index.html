@@ -80,10 +80,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
+
     <link rel="manifest" href="site.webmanifest">
     <link rel="canonical" href="https://msclibrary.pages.dev/">
- 
+
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://msclibrary.pages.dev">
     <meta property="og:title" content="MSC Library Book Collection">
@@ -98,8 +98,7 @@
       "url": "https://msclibrary.pages.dev/"
     }
     </script>
- 
-    <meta charset="UTF-8">
+
     <title data-i18n="pageTitle">MSC Book Collection</title>
     <meta name="description" content="Welcome to the MSC School Library website!">
     <meta name="robots" content="index, follow">
@@ -107,28 +106,28 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <script src="https://kit.fontawesome.com/cd38709ddf.js" crossorigin="anonymous"></script>
- 
+
     <link rel="icon" href="Prepared Cooper.ico" type="image/x-icon">
-    <link rel="icon" href="Prepared Cooper.ico" type="image/svg+xml">
     <link rel="shortcut icon" href="Prepared Cooper.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="Prepared Cooper.ico">
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body>
 
     <header>
-        <h1 data-i18n="headerTitle"><img src="Prepared Cooper.ico" alt="MSC Book Collection Logo">MSC Book Collection</h1>
+        <h1 data-i18n="headerTitle"><img src="Prepared Cooper.ico" alt="MSC Book Collection Logo" style="height:30px; vertical-align:middle; margin-right:10px;">MSC Book Collection</h1>
     </header>
 
     <div class="navbar">
         <ul>
             <li><a href="index.html" data-i18n="home">Home</a></li>
-            <li><a href="#" id="openReturnForm" data-i18n="bookReturn">Book Return</a></li>
+            <li><a href="library.html" data-i18n="library">Library</a></li>
             <li><a href="changelog.html" data-i18n="changelog">Changelog</a></li>
             <li><a href="HelpForum.html" data-i18n="help">Help</a></li>
             <li><a href="#" id="openBorrowForm" data-i18n="borrowBook">Borrow Book</a></li>
-            <li><a href="login.html" id="AdminLogin" data-i18n="login">Log In<i class="fa-solid fa-user-lock"></i></a></li>
+            <li><a href="#" id="openReturnForm" data-i18n="bookReturn">Book Return</a></li>
+            <li><a href="login.html" id="AdminLogin" data-i18n="login">Log In <i class="fa-solid fa-user-lock"></i></a></li>
         </ul>
     </div>
 
@@ -191,18 +190,17 @@
                 </div>
 
                 <div class="explore-section">
-                    <h2 data-i18n="exploreCollection">Explore Our Collection <i class="fa fa-Search"></i></h2>
+                    <h2 data-i18n="exploreCollection">Explore Our Collection <i class="fa fa-search"></i></h2>
                     <a href="library.html" class="explore-button" data-i18n="exploreBooks">Explore Books</a>
-                </div>
-
-                <div class="credits">
-                    <h2 data-i18n="credits">Credits</h2>
-                    <p>&copy; copyright @ 2024–2026 <span>Coding credit: Atticus Herr</span> [all rights reserved!]</p>
-                    <p>5th grade class 2024-2025</p>
                 </div>
             </div>
         </section>
     </div>
+
+    <footer>
+        <p>&copy; copyright @ 2024–2026 <span>Coding credit: Atticus Herr</span> [all rights reserved!]</p>
+        <p>5th grade class 2024-2025</p>
+    </footer>
 
     <div id="borrowChoiceModal" class="modal">
         <div class="modal-content choice-modal-content">
@@ -291,7 +289,7 @@
                 <div class="form-group">
                     <label>ISBN (10, 13, or Barcode)</label>
                     <div style="display:flex; gap:10px;">
-                        <input type="text" id="returnIsbnInput" style="flex:1;" placeholder="Scan barcode here...">
+                        <input type="text" id="returnIsbnInput" required style="flex:1;" placeholder="Scan barcode here...">
                     </div>
                     <button type="button" id="returnLookupBtn" style="margin-top:10px; background-color:#17a2b8;">Lookup Book Info</button>
                 </div>
@@ -309,7 +307,7 @@
                 </div>
                 <div class="form-group">
                     <label>Room Number</label>
-                    <select id="returnRoom" style="width:100%;">
+                    <select id="returnRoom" required style="width:100%;">
                         <option value="" disabled selected>Select Room</option>
                         <option value="1">1</option>
                         <option value="2">2</option>
@@ -406,19 +404,19 @@
                 </div>
                 <div class="form-group">
                     <label>Book Title</label>
-                    <input type="text" id="returnManualTitle">
+                    <input type="text" id="returnManualTitle" required>
                 </div>
                 <div class="form-group">
                     <label>Author</label>
-                    <input type="text" id="returnManualAuthor">
+                    <input type="text" id="returnManualAuthor" required>
                 </div>
                 <div class="form-group">
                     <label>Full Name</label>
-                    <input type="text" id="returnManualName" placeholder="e.g. Billy Bob Joe" style="width:100%;">
+                    <input type="text" id="returnManualName" placeholder="e.g. Billy Bob Joe" required style="width:100%;">
                 </div>
                 <div class="form-group">
                     <label>Room Number</label>
-                    <select id="returnManualRoom" style="width:100%;">
+                    <select id="returnManualRoom" required style="width:100%;">
                         <option value="" disabled selected>Select Room</option>
                         <option value="1">1</option>
                         <option value="2">2</option>
