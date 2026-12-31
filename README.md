@@ -1,76 +1,61 @@
 # MSClibrary
 
-A simple, responsive static website for a small library project for the school Merryhill School Calvine (MSC) — MSClibrary. This repository contains a multi-page front-end website built with HTML, CSS and JavaScript: a homepage, library/catalog page, login and admin pages, a help forum page, a 404 page, and supporting assets and scripts. This site has been hosted with 2 different providers -- GitHub Pages, and Cloud Flare Pages.
+The MSC Book Collection is a responsive, static library website for Merryhill School Calvine. It provides a searchable catalog, borrowing and return workflows, staff administration, update history, and help documentation.
 
-**Hosted Site Links**
-- https://808-en.github.io/MSClibrary (Site used for updating the website)
-- https://msclibrary.pages.dev
+## Live sites
 
-Preview
--------
-![Header image](Header-IMG.jpg)
+- **GitHub Pages:** https://808-en.github.io/MSClibrary
+- **Cloudflare Pages:** https://msclibrary.pages.dev
 
-Key features
-------------
-- Multi-page static site: index, library, login, admin, help forum and 404 pages.
-- Client-side interactivity handled by `script.js`.
-- Styling in `style.css` with a responsive layout.
-- Assets included (favicon, header image, other images).
-- Sitemap (sitemap.xml) included for static site crawlers.
+## Preview
 
-Tech stack
-----------
-- HTML
-- CSS
-- JavaScript
-(No backend required to view the site — it's a static front-end.)
+![MSC Book Collection header](Header-IMG.jpg)
 
-Repository layout
------------------
-- `index.html` — Homepage
-- `library.html` — Library / catalog page
-- `login.html` — Login page (front-end)
-- `admin.html` — Admin page (front-end)
-- `HelpForum.html` — Help / forum page
-- `404.html` — Custom 404 error page
-- `script.js` — Client-side JavaScript for UI behaviors
-- `style.css` — Stylesheet
-- `Header-IMG.jpg`, `IMG_3891.jpg` — Example images / header
-- `favicon.ico` (Prepared Cooper.ico) — site icon
-- `sitemap.xml` — sitemap for crawlers
+## Features
 
-Customization guide
--------------------
-If you would like to clone, edit, or duplicate this site, please follow these rules:
-- Content: Edit the HTML files (`index.html`, `library.html`, etc.) for text, links and structure.
-- Styling: Modify `style.css` to change fonts, colors, layout and responsive rules.
-- Behavior: Update `script.js` to add/remove client-side logic, form validations, or local UI state.
-- Images: Replace `Header-IMG.jpg` and other images in the repo with your own assets (keep names or update references in HTML).
-- Login/Admin: These pages are currently front-end only. If you add authentication, connect them to a proper backend and secure storage. If you keep it front-end, make sure to hash or at least obfuscate javascript to protect passwords.
-- Credits: Proper attribution is required. Preferably in a footer or in a dedicated Credits page.
+- Search and filter the catalog by title, author, genre, and grade level.
+- Submit borrowing and return requests.
+- Manage catalog and staff codes from the admin page.
+- Review library updates on the changelog.
+- Read guides and grade-level descriptions on the help page.
+- Browse every public file and resource through `sitemap.html`.
 
-Accessibility & SEO tips
-------------------------
-- Use semantic HTML tags (header, main, nav, footer, article).
-- Add meaningful `alt` attributes for images; update titles and meta descriptions in each HTML file.
-- Keep `sitemap.xml` up to date when you add/remove pages.
+## Grade levels
 
-Known limitations
------------------
-- No server-side backend included — login/admin pages appear to be front-end only and are not secure without a backend.
-- If you need a searchable dynamic catalog or user accounts, add a backend or integrate a headless CMS.
+The catalog uses a single `Grade Level` value. `Grades 1–3` means basic books, followed by developing, middle-grade, and advanced reading ranges. Grade level is a guide rather than an exclusion.
 
-Contributing
-------------
-1. Fork the repo.
-2. Create a feature branch: `git checkout -b feature-name`.
-3. Commit your changes and open a pull request.
-4. For small fixes you can open an issue or a direct pull request.
+## Repository layout
 
-License
--------
-hmmm
+- `index.html` — Homepage and borrowing/return entry points
+- `library.html` — Searchable book catalog
+- `help.html` — Help, guides, credits, and grade-level explanation
+- `changelog.html` — Website update history
+- `login.html` — Staff PIN login
+- `admin.html` — Staff catalog and code management
+- `sitemap.html` — Human-readable site and file map
+- `sitemap.xml` — Machine-readable search-engine sitemap
+- `404.html` — Custom not-found page
+- `style.css` — Shared site styling
+- `script.js` — Homepage and shared client-side behavior
+- `Lr5.html` — Spreadsheet redirect page
+- `functions/api/codes.js` — Staff code API behavior
 
-Getting help / Contact
-----------------------
-hmmmm
+## Technology
+
+The site uses semantic HTML, CSS, and browser JavaScript. It does not require a framework or build step. Catalog, changelog, and code features connect to external spreadsheet/API services.
+
+## Editing
+
+Update page content directly in the relevant HTML file. Shared visual styles belong in `style.css`, and shared behavior belongs in `script.js`. Keep `help.html`, `sitemap.html`, and `sitemap.xml` synchronized when pages are added or renamed.
+
+## Security and deployment
+
+Front-end PIN checks are not a substitute for server-side authorization. Use the API and staff controls only with appropriate access policies, and do not place secrets in repository files.
+
+## License
+
+MSClibrary is distributed under the GNU General Public License v3.0. See `LICENSE.md`.
+
+## Support
+
+For project support or bug reports, email `atticusherr@gmail.com`.

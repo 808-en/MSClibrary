@@ -1,5 +1,10 @@
 MSClibrary
-Copyright (C) 2026 808-en <https://github.com/808-en>
+Copyright (C) 2024–2026 808-en and the MSC Book Collection contributors
+<https://github.com/808-en/MSClibrary>
+
+The MSClibrary source, documentation, HTML, CSS, and JavaScript are licensed
+under the GNU General Public License v3.0, unless a separate license notice
+appears in a particular file or directory.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

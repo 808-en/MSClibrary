@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Guides and support for using the MSC Book Collection catalog, borrowing and returning books, and understanding grade levels.">
+    <title>Help &amp; Guidance — MSC Book Collection</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="Prepared Cooper.ico" type="image/x-icon">
+    <style>
+        main.help-main {
+            max-width: 1100px;
+            margin: 2rem auto;
+            padding: 0 1rem 2rem;
+        }
+        .help-hero {
+            background: linear-gradient(135deg, #172554, #2563eb);
+            color: white;
+            border-radius: 16px;
+            padding: clamp(1.5rem, 5vw, 3rem);
+            margin-bottom: 1.25rem;
+        }
+        .help-hero h1 { margin: 0 0 0.6rem; }
+        .help-hero p { max-width: 720px; margin: 0; line-height: 1.65; }
+        .help-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .help-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+        }
+        .help-card h2, .help-card h3 { margin-top: 0; }
+        .help-card p, .help-card li { line-height: 1.65; }
+        .help-card ul, .help-card ol { padding-left: 1.25rem; }
+        .step-list { counter-reset: steps; list-style: none; padding: 0 !important; }
+        .step-list li {
+            counter-increment: steps;
+            position: relative;
+            padding: 0.15rem 0 0.9rem 3rem;
+        }
+        .step-list li::before {
+            content: counter(steps);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 2rem;
+            height: 2rem;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: #2563eb;
+            color: white;
+            font-weight: 800;
+        }
+        .grade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.75rem;
+        }
+        .grade-level {
+            border-left: 5px solid #2563eb;
+            background: #eff6ff;
+            border-radius: 8px;
+            padding: 0.9rem;
+        }
+        .grade-level strong { display: block; margin-bottom: 0.3rem; }
+        .support-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><img src="Prepared Cooper.ico" alt="MSC Book Collection Logo" style="height:30px; vertical-align:middle; margin-right:10px;">MSC Book Collection</h1>
+    </header>
+
+    <nav class="navbar" aria-label="Primary navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="library.html">Library</a></li>
+            <li><a href="changelog.html">Changelog</a></li>
+            <li><a href="help.html" aria-current="page">Help</a></li>
+            <li><a href="login.html">Log In <i class="fa-solid fa-user-lock"></i></a></li>
+        </ul>
+    </nav>
+
+    <main class="help-main">
+        <section class="help-hero" aria-labelledby="help-title">
+            <h1 id="help-title"><i class="fa-solid fa-circle-question"></i> Help &amp; Guides</h1>
+            <p>Use this page to learn how to browse the collection, borrow and return books, understand grade levels, and get support.</p>
+        </section>
+
+        <div class="help-grid">
+            <section class="help-card" aria-labelledby="how-to-use">
+                <h2 id="how-to-use"><i class="fa-solid fa-compass"></i> How to Use the Library</h2>
+                <ol class="step-list">
+                    <li><strong>Explore:</strong> Open the Library page to see the full catalog.</li>
+                    <li><strong>Find a book:</strong> Search by title or author, or filter by genre and grade level.</li>
+                    <li><strong>Check the details:</strong> Read the synopsis and confirm the listed grade level.</li>
+                    <li><strong>Borrow or return:</strong> Use the Borrow or Return controls on the homepage.</li>
+                </ol>
+            </section>
+
+            <section class="help-card" aria-labelledby="borrow-guide">
+                <h2 id="borrow-guide"><i class="fa-solid fa-book-open-reader"></i> How to Borrow</h2>
+                <ol>
+                    <li>Choose <strong>Borrow a Book</strong> on the homepage.</li>
+                    <li>Select ISBN/barcode entry or manual input.</li>
+                    <li>Enter the title or ISBN and your student or staff details.</li>
+                    <li>Submit the request and save the generated Request ID.</li>
+                </ol>
+                <p>Students may borrow each book for up to two weeks, with one renewal. Faculty borrowing periods are flexible.</p>
+            </section>
+
+            <section class="help-card" aria-labelledby="return-guide">
+                <h2 id="return-guide"><i class="fa-solid fa-rotate-left"></i> How to Return</h2>
+                <ol>
+                    <li>Choose <strong>Return a Book</strong> on the homepage.</li>
+                    <li>Look up the borrowing record by Request ID or name.</li>
+                    <li>Confirm the title and return method.</li>
+                    <li>Submit the return request.</li>
+                </ol>
+                <p>Keep the Request ID with you until the return is confirmed.</p>
+            </section>
+
+            <section class="help-card" aria-labelledby="search-guide">
+                <h2 id="search-guide"><i class="fa-solid fa-magnifying-glass"></i> Searching the Catalog</h2>
+                <ul>
+                    <li><strong>Title or author:</strong> Enter all or part of a name.</li>
+                    <li><strong>Genre:</strong> Narrow the list to a category.</li>
+                    <li><strong>Grade level:</strong> Filter for the reading level assigned to a book.</li>
+                    <li><strong>Availability:</strong> Use the status shown in the book details.</li>
+                </ul>
+            </section>
+        </div>
+
+        <section class="help-card" style="margin-top:1rem;" aria-labelledby="grade-level-guide">
+            <h2 id="grade-level-guide"><i class="fa-solid fa-layer-group"></i> Understanding Grade Levels</h2>
+            <p>Grade level is a reading and content guide, not a rule that a student may read only from one exact grade. The same book can be useful at more than one level.</p>
+            <div class="grade-grid">
+                <div class="grade-level">
+                    <strong>Grades 1–3</strong>
+                    Basic books: short sentences, simple vocabulary, picture support, and introductory chapter books.
+                </div>
+                <div class="grade-level">
+                    <strong>Grades 4–5</strong>
+                    Developing readers: longer stories, clearer plot structure, and moderately varied vocabulary.
+                </div>
+                <div class="grade-level">
+                    <strong>Grades 6–8</strong>
+                    Middle-grade readers: more complex characters, themes, and connected chapter or section structure.
+                </div>
+                <div class="grade-level">
+                    <strong>Grades 9–12</strong>
+                    Advanced readers: mature themes, complex language, multiple perspectives, and analytical material.
+                </div>
+            </div>
+        </section>
+
+        <div class="help-grid" style="margin-top:1rem;">
+            <section class="help-card" aria-labelledby="admin-guide">
+                <h2 id="admin-guide"><i class="fa-solid fa-user-shield"></i> Teacher &amp; Admin Guide</h2>
+                <p>Authorized staff log in with their 5-digit PIN. The admin area can manage catalog entries, borrowing activity, and website records. Enter each book's reading group directly in the <strong>Grade Level</strong> field.</p>
+            </section>
+
+            <section class="help-card" aria-labelledby="support-guide">
+                <h2 id="support-guide"><i class="fa-solid fa-life-ring"></i> Troubleshooting &amp; Support</h2>
+                <ul>
+                    <li><strong>Missing book:</strong> Check alternate spellings or search by author.</li>
+                    <li><strong>ISBN lookup fails:</strong> Use manual input and verify the number.</li>
+                    <li><strong>Request not showing:</strong> Recheck the Request ID and submit details.</li>
+                    <li><strong>Login problem:</strong> Confirm the PIN is active and contact a teacher.</li>
+                </ul>
+                <a class="support-link" href="mailto:atticusherr@gmail.com"><i class="fa-solid fa-envelope"></i> Email the site developer</a>
+            </section>
+
+            <section class="help-card" aria-labelledby="credits-guide">
+                <h2 id="credits-guide"><i class="fa-solid fa-award"></i> Credits</h2>
+                <p><strong>Coding and development:</strong> Atticus Herr</p>
+                <p><strong>Project:</strong> MSC Book Collection, maintained for the 2024–2026 school library.</p>
+                <p><strong>Icons:</strong> Font Awesome. <strong>Interfaces:</strong> HTML, CSS, and JavaScript.</p>
+                <a class="support-link" href="sitemap.html"><i class="fa-solid fa-sitemap"></i> Browse the human-readable sitemap</a>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024–2026 <span>Coding credit: Atticus Herr</span> [All Rights Reserved]</p>
+        <a class="sitemap-link" href="sitemap.html"><i class="fa-solid fa-sitemap"></i> Sitemap</a>
+    </footer>
+</body>
+</html>

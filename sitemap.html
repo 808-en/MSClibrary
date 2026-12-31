@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Human-readable sitemap of every public page and supporting file in MSC Book Collection.">
+    <title>Site Map — MSC Book Collection</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="Prepared Cooper.ico" type="image/x-icon">
+    <style>
+        main { max-width: 1100px; margin: 2rem auto; padding: 0 1rem 2rem; }
+        .map-header { background: #172554; color: white; border-radius: 14px; padding: 1.5rem; }
+        .map-header h1 { margin: 0 0 0.35rem; }
+        .map-header p { margin: 0; color: #dbeafe; }
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+        .file-card { display: block; background: white; color: #1f2937; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem; text-decoration: none; box-shadow: 0 3px 14px rgba(15,23,42,.05); }
+        .file-card:hover, .file-card:focus-visible { border-color: #2563eb; transform: translateY(-2px); }
+        .file-name { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; }
+        .file-name i { width: 1.25rem; color: #2563eb; text-align: center; }
+        .file-desc { display: block; margin-top: 0.45rem; color: #64748b; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><img src="Prepared Cooper.ico" alt="MSC Book Collection Logo" style="height:30px; vertical-align:middle; margin-right:10px;">MSC Book Collection</h1>
+    </header>
+    <nav class="navbar" aria-label="Primary navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="library.html">Library</a></li>
+            <li><a href="changelog.html">Changelog</a></li>
+            <li><a href="help.html">Help</a></li>
+            <li><a href="login.html">Log In</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <section class="map-header">
+            <h1><i class="fa-solid fa-sitemap"></i> Human-Readable Sitemap</h1>
+            <p>Page and asset names, icons, and descriptions for the MSC Book Collection.</p>
+        </section>
+
+        <h2><i class="fa-solid fa-file-lines"></i> Pages</h2>
+        <div class="file-grid">
+            <a class="file-card" href="index.html"><span class="file-name"><i class="fa-solid fa-house"></i> index.html</span><span class="file-desc">Homepage with latest updates, featured book, borrowing rules, and primary actions.</span></a>
+            <a class="file-card" href="library.html"><span class="file-name"><i class="fa-solid fa-book-open"></i> library.html</span><span class="file-desc">Searchable catalog with title, author, genre, and grade-level filters.</span></a>
+            <a class="file-card" href="help.html"><span class="file-name"><i class="fa-solid fa-circle-question"></i> help.html</span><span class="file-desc">Instructions, guides, grade-level explanations, credits, and support contact.</span></a>
+            <a class="file-card" href="changelog.html"><span class="file-name"><i class="fa-solid fa-clock-rotate-left"></i> changelog.html</span><span class="file-desc">Website update history and version records.</span></a>
+            <a class="file-card" href="login.html"><span class="file-name"><i class="fa-solid fa-right-to-bracket"></i> login.html</span><span class="file-desc">Staff PIN login for the administration area.</span></a>
+            <a class="file-card" href="admin.html"><span class="file-name"><i class="fa-solid fa-user-shield"></i> admin.html</span><span class="file-desc">Authorized staff tools for catalog entries and code management.</span></a>
+            <a class="file-card" href="Lr5.html"><span class="file-name"><i class="fa-solid fa-table"></i> Lr5.html</span><span class="file-desc">Redirect page for the library spreadsheet.</span></a>
+            <a class="file-card" href="404.html"><span class="file-name"><i class="fa-solid fa-triangle-exclamation"></i> 404.html</span><span class="file-desc">Custom page shown when a requested resource cannot be found.</span></a>
+            <a class="file-card" href="sitemap.html"><span class="file-name"><i class="fa-solid fa-sitemap"></i> sitemap.html</span><span class="file-desc">This human-readable inventory of site pages and resources.</span></a>
+        </div>
+
+        <h2><i class="fa-solid fa-code"></i> Styles and Scripts</h2>
+        <div class="file-grid">
+            <a class="file-card" href="style.css"><span class="file-name"><i class="fa-brands fa-css3-alt"></i> style.css</span><span class="file-desc">Shared colors, layout, navigation, tables, forms, and footer styles.</span></a>
+            <a class="file-card" href="script.js"><span class="file-name"><i class="fa-brands fa-js"></i> script.js</span><span class="file-desc">Homepage interactions, catalog connections, and client-side workflows.</span></a>
+            <a class="file-card" href="functions/api/codes.js"><span class="file-name"><i class="fa-solid fa-key"></i> functions/api/codes.js</span><span class="file-desc">Serverless API logic for staff PIN verification and code management.</span></a>
+            <a class="file-card" href="sitemap.xml"><span class="file-name"><i class="fa-solid fa-rss"></i> sitemap.xml</span><span class="file-desc">Machine-readable sitemap for search engines and crawlers.</span></a>
+        </div>
+
+        <h2><i class="fa-solid fa-images"></i> Images and Browser Assets</h2>
+        <div class="file-grid">
+            <a class="file-card" href="Header-IMG.jpg"><span class="file-name"><i class="fa-solid fa-image"></i> Header-IMG.jpg</span><span class="file-desc">Main library header image displayed on the homepage.</span></a>
+            <a class="file-card" href="IMG_3891.jpg"><span class="file-name"><i class="fa-solid fa-image"></i> IMG_3891.jpg</span><span class="file-desc">Supporting library image asset.</span></a>
+            <a class="file-card" href="ERR_Cover_Image.jpeg"><span class="file-name"><i class="fa-solid fa-book-open"></i> ERR_Cover_Image.jpeg</span><span class="file-desc">Fallback cover image for unavailable or missing books.</span></a>
+            <a class="file-card" href="Prepared Cooper.ico"><span class="file-name"><i class="fa-solid fa-star"></i> Prepared Cooper.ico</span><span class="file-desc">Site logo and primary browser favicon.</span></a>
+            <a class="file-card" href="favicon.ico"><span class="file-name"><i class="fa-solid fa-window-maximize"></i> favicon.ico</span><span class="file-desc">Secondary favicon-compatible site icon.</span></a>
+            <a class="file-card" href="site.webmanifest"><span class="file-name"><i class="fa-solid fa-mobile-screen"></i> site.webmanifest</span><span class="file-desc">Web app metadata and icon declarations.</span></a>
+        </div>
+
+        <h2><i class="fa-solid fa-folder-open"></i> Documentation and Backups</h2>
+        <div class="file-grid">
+            <a class="file-card" href="README.md"><span class="file-name"><i class="fa-solid fa-circle-info"></i> README.md</span><span class="file-desc">Project overview, features, layout, editing, and deployment notes.</span></a>
+            <a class="file-card" href="LICENSE.md"><span class="file-name"><i class="fa-solid fa-scale-balanced"></i> LICENSE.md</span><span class="file-desc">GPL-3.0 license notice and complete license terms.</span></a>
+            <a class="file-card" href="robots.txt"><span class="file-name"><i class="fa-solid fa-robot"></i> robots.txt</span><span class="file-desc">Crawler access and search-engine sitemap declaration.</span></a>
+            <a class="file-card" href="Book%20Database%20Backups/index.txt"><span class="file-name"><i class="fa-solid fa-database"></i> Book Database Backups/index.txt</span><span class="file-desc">Index of library database backup records.</span></a>
+            <a class="file-card" href="Book%20Database%20Backups/Oct6-2026-18:50"><span class="file-name"><i class="fa-solid fa-box-archive"></i> Oct6-2026-18:50</span><span class="file-desc">Catalog backup dated October 6, 2026 at 18:50.</span></a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024–2026 <span>Coding credit: Atticus Herr</span> [All Rights Reserved]</p>
+        <a class="sitemap-link" href="sitemap.html"><i class="fa-solid fa-sitemap"></i> Sitemap</a>
+    </footer>
+</body>
+</html>

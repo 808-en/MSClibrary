@@ -70,7 +70,6 @@ async function findBookInSpreadsheet(isbn) {
             author: found['Author'] || '',
             genre: found['Genre'] || '',
             grade: found['Grade Level'] || '',
-            msc: found['MSC'] || '',
             synopsis: found['Synopsis'] || '',
             cover: found['Cover Image'] || '',
             quantity: found['Quantity'] || 1
@@ -93,7 +92,6 @@ async function getBookDetailsWithFallback(isbn) {
         synopsis: (apiDetails && apiDetails.synopsis) ? apiDetails.synopsis : (sheetDetails ? sheetDetails.synopsis : ''),
         cover: (apiDetails && apiDetails.cover) ? apiDetails.cover : (sheetDetails ? sheetDetails.cover : ''),
         grade: (sheetDetails ? sheetDetails.grade : ''),
-        msc: (sheetDetails ? sheetDetails.msc : ''),
         quantity: (sheetDetails ? sheetDetails.quantity : 1)
     };
 }
@@ -326,7 +324,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 author: document.getElementById('addNormalAuthor').value,
                 genre: document.getElementById('addNormalGenre').value,
                 grade: document.getElementById('addNormalGrade').value,
-                msc: document.getElementById('addNormalMsc').value,
                 synopsis: document.getElementById('addNormalSynopsis').value,
                 cover: coverVal || 'ERR_Cover_Image.jpeg',
                 quantity: document.getElementById('addNormalQuantity').value
@@ -369,7 +366,6 @@ document.addEventListener('DOMContentLoaded', function() {
                             author: 'Unknown Author',
                             genre: '',
                             grade: '',
-                            msc: '',
                             synopsis: '',
                             cover: verifiedCover || 'ERR_Cover_Image.jpeg',
                             quantity: 1
@@ -622,7 +618,6 @@ async function fetchBookDetailsFromAPI(isbn) {
                     synopsis: typeof book.description === 'string' ? book.description : (book.description && book.description.value) || '',
                     cover: fallbackCover,
                     grade: '',
-                    msc: '',
                     quantity: 1
                 };
             }
@@ -640,7 +635,6 @@ async function fetchBookDetailsFromAPI(isbn) {
             synopsis: '',
             cover: directCover,
             grade: '',
-            msc: '',
             quantity: 1
         };
     }

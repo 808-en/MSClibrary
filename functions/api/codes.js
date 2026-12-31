@@ -2,7 +2,7 @@ const CODE_REGEX = /^\d{5}$/;
 const VALID_PAGES = ["admin", "teacher"];
 
 const INACTIVE_MESSAGE = "Your password is not currently active, meaning your period of activity has either ended or your librarian duties and privileges have been revoked. If you believe this is a mistake, talk to your teacher or submit the form on the help page.";
-const HELP_URL = "https://msclibrary.pages.dev/helpForum";
+const HELP_URL = "https://msclibrary.pages.dev/help.html";
 
 async function sha256(text) {
   const data = new TextEncoder().encode(text);
