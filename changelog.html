@@ -8,6 +8,71 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <script src="https://kit.fontawesome.com/cd38709ddf.js" crossorigin="anonymous"></script>
     <link rel="icon" href="Prepared Cooper.ico" type="image/x-icon">
+    <style>
+        .latest-changelog-box {
+            background: #f0f7ff;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+            text-align: left;
+            box-shadow: 0 3px 8px rgba(0, 123, 255, 0.12);
+        }
+        .latest-changelog-label {
+            display: inline-block;
+            background: #007bff;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 3px 9px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .changelog-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        .changelog-filters input,
+        .changelog-filters select {
+            flex: 1;
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+        .changelog-entry-card {
+            background: #ffffff;
+            border-left: 4px solid #007bff;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            text-align: left;
+        }
+        .changelog-entry-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .changelog-version-badge {
+            background: #e3f2fd;
+            color: #0d6efd;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+    </style>
 </head>
 <body>
 
@@ -21,6 +86,8 @@
             <li><a href="library.html">Library</a></li>
             <li><a href="changelog.html">Changelog</a></li>
             <li><a href="HelpForum.html">Help</a></li>
+            <li><a href="index.html#openBorrowForm">Borrow Book</a></li>
+            <li><a href="index.html#openReturnForm">Book Return</a></li>
             <li><a href="login.html" id="AdminLogin">Log In <i class="fa-solid fa-user-lock"></i></a></li>
         </ul>
     </div>
@@ -29,6 +96,19 @@
         <h2>Website Update History & Changelog <i class="fa-solid fa-clock-rotate-left"></i></h2>
         <p style="color: #666; font-size: 0.95em;">Stay up to date with the latest features, bug fixes, and library system improvements.</p>
         <hr style="margin: 15px 0;">
+
+        <div id="latestChangelogBox" class="latest-changelog-box" style="display:none;"></div>
+
+        <div class="changelog-filters">
+            <input type="text" id="changelogSearch" placeholder="Search updates by keyword or version...">
+            <select id="changelogVersionFilter">
+                <option value="">All Versions</option>
+            </select>
+            <select id="changelogSortOrder">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+            </select>
+        </div>
 
         <div id="changelogFullList">
             <p style="text-align:center;">Loading update log...</p>
@@ -40,10 +120,57 @@
         <p>5th grade class 2024-2025</p>
     </footer>
 
-    <script src="script.js"></script>
     <script>
+    const CHANGELOG_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=799275151&single=true&output=csv';
+    const CACHE_KEY = 'msc_changelog_cache_v1';
+    const CACHE_TTL_MS = 2 * 60 * 1000;
+
+    let changelogEntries = [];
+
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function parseCSVRows(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (ch === '"') {
+                if (inQuotes && text[i + 1] === '"') {
+                    cell += '"';
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+            } else if (ch === ',' && !inQuotes) {
+                row.push(cell.trim());
+                cell = '';
+            } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(cell.trim());
+                if (row.some(v => v.length > 0)) rows.push(row);
+                row = [];
+                cell = '';
+            } else {
+                cell += ch;
+            }
+        }
+        row.push(cell.trim());
+        if (row.some(v => v.length > 0)) rows.push(row);
+        return rows;
+    }
+
     function formatChangelogTimestamp(value) {
-        if (!value) return '';
+        if (!value) return 'Recent';
         const timestamp = String(value).trim();
         const numericTimestamp = Number(timestamp);
         let date;
@@ -57,50 +184,131 @@
 
         if (Number.isNaN(date.getTime())) return value;
 
-        const pad = number => String(number).padStart(2, '0');
+        const pad = n => String(n).padStart(2, '0');
         return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        const changelogCsvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=799275151&single=true&output=csv';
+    function renderLatestBox(entry) {
+        const box = document.getElementById('latestChangelogBox');
+        if (!entry) {
+            box.style.display = 'none';
+            return;
+        }
+        box.style.display = 'block';
+        box.innerHTML = `
+            <span class="latest-changelog-label">Latest Update</span>
+            <div class="changelog-entry-meta">
+                <span class="changelog-version-badge">v${escapeHtml(entry.version)}</span>
+                <span style="font-size: 0.85rem; color: #555;"><i class="far fa-calendar-alt"></i> ${escapeHtml(entry.formattedDate)}</span>
+            </div>
+            <p style="margin: 0; color: #1f2937; line-height: 1.5; font-size: 1rem;">${escapeHtml(entry.message)}</p>
+        `;
+    }
+
+    function populateVersionFilter(entries) {
+        const select = document.getElementById('changelogVersionFilter');
+        const currentVal = select.value;
+        const versions = Array.from(new Set(entries.map(e => e.version).filter(Boolean)));
+        select.innerHTML = '<option value="">All Versions</option>';
+        versions.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v;
+            opt.textContent = `v${v}`;
+            select.appendChild(opt);
+        });
+        if (versions.includes(currentVal)) {
+            select.value = currentVal;
+        }
+    }
+
+    function renderFilteredChangelog() {
         const listContainer = document.getElementById('changelogFullList');
+        const query = document.getElementById('changelogSearch').value.trim().toLowerCase();
+        const selectedVersion = document.getElementById('changelogVersionFilter').value;
+        const sortOrder = document.getElementById('changelogSortOrder').value;
+
+        let filtered = changelogEntries.filter(entry => {
+            const matchesVersion = !selectedVersion || entry.version === selectedVersion;
+            const matchesQuery = !query ||
+                entry.version.toLowerCase().includes(query) ||
+                entry.message.toLowerCase().includes(query) ||
+                entry.formattedDate.toLowerCase().includes(query);
+            return matchesVersion && matchesQuery;
+        });
+
+        if (sortOrder === 'oldest') {
+            filtered = [...filtered].reverse();
+        }
+
+        if (filtered.length === 0) {
+            listContainer.innerHTML = '<p style="text-align:center;">No matching changelog updates found.</p>';
+            return;
+        }
+
+        const html = filtered.map(entry => `
+            <div class="changelog-entry-card">
+                <div class="changelog-entry-meta">
+                    <span class="changelog-version-badge">v${escapeHtml(entry.version)}</span>
+                    <span style="font-size: 0.85rem; color: #888;"><i class="far fa-calendar-alt"></i> ${escapeHtml(entry.formattedDate)}</span>
+                </div>
+                <p style="margin: 0; color: #333; line-height: 1.5; font-size: 0.98rem;">${escapeHtml(entry.message)}</p>
+            </div>
+        `).join('');
+
+        listContainer.innerHTML = `<div class="changelog-feed">${html}</div>`;
+    }
+
+    function applyChangelogCsv(textData) {
+        const rows = parseCSVRows(textData);
+        if (rows.length <= 1) {
+            renderLatestBox(null);
+            document.getElementById('changelogFullList').innerHTML = '<p style="text-align:center;">No changelog updates found.</p>';
+            return;
+        }
+
+        changelogEntries = rows.slice(1).reverse().map(parts => {
+            const version = (parts[0] || '1.0.0').replace(/^v/i, '').trim();
+            const message = parts[1] || '';
+            const rawTimestamp = parts[2] || '';
+            return {
+                version,
+                message,
+                formattedDate: formatChangelogTimestamp(rawTimestamp)
+            };
+        });
+
+        renderLatestBox(changelogEntries[0]);
+        populateVersionFilter(changelogEntries);
+        renderFilteredChangelog();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        document.getElementById('changelogSearch').addEventListener('input', renderFilteredChangelog);
+        document.getElementById('changelogVersionFilter').addEventListener('change', renderFilteredChangelog);
+        document.getElementById('changelogSortOrder').addEventListener('change', renderFilteredChangelog);
 
         try {
-            const response = await fetch(changelogCsvUrl);
-            const textData = await response.text();
-            const lines = textData.split('\n').filter(line => line.trim().length > 0);
-
-            if (lines.length <= 1) {
-                listContainer.innerHTML = '<p style="text-align:center;">No changelog updates found.</p>';
-                return;
+            const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+            if (cachedRaw) {
+                const cached = JSON.parse(cachedRaw);
+                if (cached && cached.csv && (Date.now() - cached.savedAt < CACHE_TTL_MS)) {
+                    applyChangelogCsv(cached.csv);
+                }
             }
+        } catch (e) {}
 
-            let html = '<div class="changelog-feed">';
-            const entries = lines.slice(1).reverse();
-
-            entries.forEach(entryLine => {
-                const parts = entryLine.split(',');
-                const version = parts[0] ? parts[0].trim() : '1.0.0';
-                const message = parts[1] ? parts.slice(1, parts.length - 1).join(',').trim() : parts.slice(1).join(',').trim();
-                const rawTimestamp = parts.length > 2 ? parts[parts.length - 1].trim() : '';
-                const formattedDate = formatChangelogTimestamp(rawTimestamp) || 'Recent';
-
-                html += `
-                    <div style="background: #ffffff; border-left: 4px solid #007bff; border-radius: 6px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="background: #e3f2fd; color: #0d6efd; font-weight: bold; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem;">v${version}</span>
-                            <span style="font-size: 0.85rem; color: #888;"><i class="far fa-calendar-alt"></i> ${formattedDate}</span>
-                        </div>
-                        <p style="margin: 0; color: #333; line-height: 1.5; font-size: 0.98rem;">${message}</p>
-                    </div>
-                `;
-            });
-
-            html += '</div>';
-            listContainer.innerHTML = html;
+        try {
+            const response = await fetch(CHANGELOG_CSV_URL, { cache: 'no-store' });
+            const textData = await response.text();
+            try {
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), csv: textData }));
+            } catch (e) {}
+            applyChangelogCsv(textData);
         } catch (err) {
             console.error(err);
-            listContainer.innerHTML = '<p style="text-align:center; color:red;">Unable to load updates at this time.</p>';
+            if (!changelogEntries.length) {
+                document.getElementById('changelogFullList').innerHTML = '<p style="text-align:center; color:red;">Unable to load updates at this time.</p>';
+            }
         }
     });
     </script>
