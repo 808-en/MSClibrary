@@ -167,6 +167,25 @@
     </ul>
 </div>
 
+<div class="dashboard-container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label for="adminDateFilter" style="font-weight:bold;">Show Requests From:</label>
+        <select id="adminDateFilter" style="padding:8px 12px;border:1px solid #ced4da;border-radius:6px;font-size:0.95rem;">
+            <option value="7">Last 7 Days</option>
+            <option value="14">Last 14 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="60">Last 60 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="all">All Time</option>
+        </select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.85rem;font-weight:bold;">
+        <span style="background:#d4edda;color:#155724;padding:4px 10px;border-radius:4px;">Returned</span>
+        <span style="background:#fff9c4;color:#333;padding:4px 10px;border-radius:4px;">Active Borrow</span>
+        <span style="background:#f8d7da;color:#721c24;padding:4px 10px;border-radius:4px;">Overdue (14+ days)</span>
+    </div>
+</div>
+    
 <div class="dashboard-container">
     <h2>Current Borrow Requests</h2>
 
