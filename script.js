@@ -559,7 +559,7 @@ function initSessionTimer() {
 function logout() {
     if (_sessionInterval) clearInterval(_sessionInterval);
     clearAdminSessionStorage();
-    window.location.replace('login.html');
+    window.location.replace('index.html');
 }
 
 function setupTeacherControls() {
