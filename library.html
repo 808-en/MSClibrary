@@ -38,7 +38,10 @@
     <ul>
         <li><a href="index.html">Home</a></li>
         <li><a href="library.html">Library</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
         <li><a href="HelpForum.html">Help</a></li>
+        <li><a href="index.html#openBorrowForm">Borrow Book</a></li>
+        <li><a href="index.html#openReturnForm">Book Return</a></li>
         <li><a href="login.html" id="AdminLogin">Log In <i class="fa-solid fa-user-lock"></i></a></li>
     </ul>
 </div>
@@ -66,16 +69,49 @@
 </div>
 
 <footer>
-    <p>&copy; copyright @ 2024 <span>Coding credit: Atticus Herr</span> [all rights reserved!]</p>
+    <p>&copy; copyright @ 2024–2026 <span>Coding credit: Atticus Herr</span> [all rights reserved!]</p>
     <p>5th grade class 2024-2025</p>
 </footer>
-    
+
 <script>
 const SHEET_ID = '1ZfFEooX7fWIMA9tMZlxcUndPfw2ebSHGJMLRIoyzyO0';
 const SHEET_NAME = 'Library Catalog';
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
 
 let bookData = [];
+
+function escapeHtml(value) {
+    return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function parseCSVLine(line) {
+    const values = [];
+    let insideQuote = false;
+    let cell = '';
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+            if (insideQuote && line[i + 1] === '"') {
+                cell += '"';
+                i++;
+            } else {
+                insideQuote = !insideQuote;
+            }
+        } else if (char === ',' && !insideQuote) {
+            values.push(cell.trim());
+            cell = '';
+        } else {
+            cell += char;
+        }
+    }
+    values.push(cell.trim());
+    return values;
+}
 
 async function fetchBookData() {
     try {
@@ -88,18 +124,21 @@ async function fetchBookData() {
 }
 
 function parseCSV(csvText) {
-    const rows = csvText.split('\n');
-    const headers = rows[0].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g).map(h => h.replace(/(^"\vert{}"$)/g, '').trim());
-    
+    bookData = [];
+    const rows = csvText.split(/\r?\n/).filter(line => line.trim().length > 0);
+    if (rows.length < 2) {
+        populateFilters();
+        renderBooks(bookData);
+        return;
+    }
+
+    const headers = parseCSVLine(rows[0]).map(h => h.replace(/^"|"$/g, '').trim());
+
     for (let i = 1; i < rows.length; i++) {
-        if (!rows[i].trim()) continue;
-        const values = rows[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
-        if(!values) continue;
-        
+        const values = parseCSVLine(rows[i]);
         const book = {};
         headers.forEach((header, index) => {
-            let val = values[index] ? values[index].replace(/(^"|"$)/g, '').trim() : '';
-            book[header] = val;
+            book[header] = values[index] ? values[index].replace(/^"|"$/g, '').trim() : '';
         });
         bookData.push(book);
     }
@@ -112,11 +151,12 @@ function populateFilters() {
     const grades = new Set();
 
     bookData.forEach(book => {
-        if(book['Genre']) genres.add(book['Genre']);
-        if(book['Grade Level']) grades.add(book['Grade Level']);
+        if (book['Genre']) genres.add(book['Genre']);
+        if (book['Grade Level']) grades.add(book['Grade Level']);
     });
 
     const genreFilter = document.getElementById('genreFilter');
+    genreFilter.innerHTML = '<option value="">All Genres</option>';
     Array.from(genres).sort().forEach(genre => {
         const option = document.createElement('option');
         option.value = genre;
@@ -125,6 +165,7 @@ function populateFilters() {
     });
 
     const gradeFilter = document.getElementById('gradeFilter');
+    gradeFilter.innerHTML = '<option value="">All Grade Levels</option>';
     Array.from(grades).sort().forEach(grade => {
         const option = document.createElement('option');
         option.value = grade;
@@ -137,7 +178,7 @@ function renderBooks(books) {
     const grid = document.getElementById('libraryGrid');
     grid.innerHTML = '';
 
-    if(books.length === 0) {
+    if (books.length === 0) {
         grid.innerHTML = '<p style="text-align:center; width:100%; grid-column: 1 / -1;">No books found matching your criteria.</p>';
         return;
     }
@@ -146,17 +187,17 @@ function renderBooks(books) {
         const card = document.createElement('div');
         card.className = 'book-card';
 
-        const imgSrc = book['Cover Image'] || 'ERR_Cover_Image.jpeg';
-        const title = book['Book Name'] || 'Unknown Title';
-        const genre = book['Genre'] || 'N/A';
-        const author = book['Author'] || 'Unknown Author';
-        const grade = book['Grade Level'] || 'N/A';
-        const synopsis = book['Synopsis'] || 'No synopsis available.';
+        const imgSrc = escapeHtml(book['Cover Image'] || 'ERR_Cover_Image.jpeg');
+        const title = escapeHtml(book['Book Name'] || 'Unknown Title');
+        const genre = escapeHtml(book['Genre'] || 'N/A');
+        const author = escapeHtml(book['Author'] || 'Unknown Author');
+        const grade = escapeHtml(book['Grade Level'] || 'N/A');
+        const synopsis = escapeHtml(book['Synopsis'] || 'No synopsis available.');
         const isbn = book['ISBN'] || book['isbn'] || '';
 
-        const borrowUrl = isbn 
+        const borrowUrl = isbn
             ? `https://msclibrary.pages.dev/?bookISBN=${encodeURIComponent(isbn)}&type=borrow`
-            : `index.html#openBorrowForm`;
+            : 'index.html#openBorrowForm';
 
         card.innerHTML = `
             <img src="${imgSrc}" alt="${title}" onerror="this.onerror=null; this.src='ERR_Cover_Image.jpeg';">
@@ -170,7 +211,7 @@ function renderBooks(books) {
                 <div class="synopsis-text" id="synopsis-${index}">${synopsis}</div>
                 <button class="more-btn" onclick="toggleSynopsis(${index})">more...</button>
             </div>
-            <button class="borrow-btn" onclick="window.location.href='${borrowUrl}'"><i class="fa-solid fa-book-open"></i> BORROW THIS BOOK</button>
+            <button class="borrow-btn" onclick="window.location.href='${escapeHtml(borrowUrl)}'"><i class="fa-solid fa-book-open"></i> BORROW THIS BOOK</button>
         `;
         grid.appendChild(card);
     });
@@ -179,9 +220,9 @@ function renderBooks(books) {
 function toggleSynopsis(index) {
     const textElement = document.getElementById(`synopsis-${index}`);
     const btnElement = textElement.nextElementSibling;
-    
+
     textElement.classList.toggle('expanded');
-    if(textElement.classList.contains('expanded')) {
+    if (textElement.classList.contains('expanded')) {
         btnElement.textContent = 'less';
     } else {
         btnElement.textContent = 'more...';
@@ -194,7 +235,7 @@ function filterBooks() {
     const selectedGrade = document.getElementById('gradeFilter').value;
 
     const filtered = bookData.filter(book => {
-        const matchesSearch = (book['Book Name'] && book['Book Name'].toLowerCase().includes(searchTerm)) || 
+        const matchesSearch = (book['Book Name'] && book['Book Name'].toLowerCase().includes(searchTerm)) ||
                               (book['Author'] && book['Author'].toLowerCase().includes(searchTerm));
         const matchesGenre = selectedGenre === '' || book['Genre'] === selectedGenre;
         const matchesGrade = selectedGrade === '' || book['Grade Level'] === selectedGrade;
@@ -213,3 +254,6 @@ window.onload = fetchBookData;
 </script>
 </body>
 </html>
+```[cite: 1, 2, 3, 4]
+
+Ready for the next file whenever you are (`changelog.html` or `admin.html`).
