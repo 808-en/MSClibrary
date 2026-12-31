@@ -44,8 +44,17 @@
   </div>
 
   <script>
-      const ADMIN_SESSION_KEY = 'msclibrary_admin_session';
-      const ADMIN_SESSION_DURATION_MS = 20 * 60 * 1000;
+    const SESSION_STORAGE_KEY = 'msc_admin_session';
+    const SESSION_DURATION_MS = 20 * 60 * 1000;
+
+    function generateSessionToken() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
 
     document.getElementById('pinLoginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -73,23 +82,16 @@
         const data = await response.json();
 
         if (data.valid && data.active) {
-          const createdAt = Date.now();
-          const randomValue = new Uint8Array(32);
-          window.crypto.getRandomValues(randomValue);
-          const token = Array.from(randomValue, byte => byte.toString(16).padStart(2, '0')).join('');
+          const now = Date.now();
+          const sessionRecord = {
+            token: generateSessionToken(),
+            createdAt: now,
+            expiresAt: now + SESSION_DURATION_MS
+          };
 
-          try {
-            localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({
-              token,
-              createdAt,
-              expiresAt: createdAt + ADMIN_SESSION_DURATION_MS
-            }));
-          } catch (storageError) {
-            console.error('Unable to save admin session:', storageError);
-            errorMsg.classList.remove('hidden');
-            errorMsg.textContent = 'Unable to save your login session. Enable browser storage and try again.';
-            return;
-          }
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionRecord));
+          sessionStorage.setItem('adminLoggedIn', 'true');
+          sessionStorage.setItem('loginTime', now.toString());
 
           window.location.href = 'admin.html';
         } else {
