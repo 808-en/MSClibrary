@@ -42,6 +42,25 @@
 
     <script src="script.js"></script>
     <script>
+    function formatChangelogTimestamp(value) {
+        if (!value) return '';
+        const timestamp = String(value).trim();
+        const numericTimestamp = Number(timestamp);
+        let date;
+
+        if (!Number.isNaN(numericTimestamp)) {
+            if (numericTimestamp <= 100000000) return value;
+            date = new Date(numericTimestamp < 10000000000 ? numericTimestamp * 1000 : numericTimestamp);
+        } else {
+            date = new Date(timestamp);
+        }
+
+        if (Number.isNaN(date.getTime())) return value;
+
+        const pad = number => String(number).padStart(2, '0');
+        return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
         const changelogCsvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=799275151&single=true&output=csv';
         const listContainer = document.getElementById('changelogFullList');
@@ -64,7 +83,7 @@
                 const version = parts[0] ? parts[0].trim() : '1.0.0';
                 const message = parts[1] ? parts.slice(1, parts.length - 1).join(',').trim() : parts.slice(1).join(',').trim();
                 const rawTimestamp = parts.length > 2 ? parts[parts.length - 1].trim() : '';
-                const formattedDate = formatTimestamp(rawTimestamp) || 'Recent';
+                const formattedDate = formatChangelogTimestamp(rawTimestamp) || 'Recent';
 
                 html += `
                     <div style="background: #ffffff; border-left: 4px solid #007bff; border-radius: 6px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
