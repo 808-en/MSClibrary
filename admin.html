@@ -10,7 +10,9 @@
         .countdown-container {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
         }
 
         .teacher-btn-orange {
@@ -143,16 +145,21 @@
 <body>
 
 <header>
-    <h1>Admin Dashboard - MSC Book Collection</h1>
+    <h1><img src="Prepared Cooper.ico" alt="MSC Book Collection Logo" style="height:30px; vertical-align:middle; margin-right:10px;">Admin Dashboard - MSC Book Collection</h1>
 </header>
 
 <div class="navbar">
     <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="library.html">Library</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="HelpForum.html">Help</a></li>
         <li>
             <div class="countdown-container">
+                <span id="sessionCountdown" style="font-weight:bold;color:#333;">Session: 20:00</span>
                 <button
                     onclick="logout()"
-                    style="background:none;border:none;font-size:1rem;color:#FF0000;font-weight:bold;cursor:pointer;padding:10px;">
+                    style="background:none;border:none;font-size:1rem;color:#FF0000;font-weight:bold;cursor:pointer;padding:6px 10px;display:inline-block;width:auto;margin-top:0;">
                     Logout
                 </button>
             </div>
@@ -202,11 +209,11 @@
         </button>
 
         <button
-    class="action-btn return-btn"
-    onclick="window.location.href='Lr5.html';"
-    style="font-size:1.1rem;padding:15px;background-color:#6c757d;">
-    Update Latest Changelog
-</button>
+            class="action-btn return-btn"
+            onclick="window.location.href='Lr5.html';"
+            style="font-size:1.1rem;padding:15px;background-color:#6c757d;">
+            Update Latest Changelog
+        </button>
     </div>
 </div>
 
@@ -223,7 +230,7 @@
             onclick="window.location.href='https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=2128186552&single=true&output=csv'">
             Download Return Requests Data
         </button>
-        
+
         <button
             onclick="window.location.href='https://docs.google.com/spreadsheets/d/e/2PACX-1vSoAFx19CsTSNpMOzTY5hKdRb8zK4xhyaf62-dtZoKuZVNpba7pm8Q7S61PnrhwcldrbXc-vmFJopnr/pub?gid=0&single=true&output=csv'">
             Download Inventory Data
@@ -254,20 +261,20 @@
 
             <button
                 onclick="showTeacherState('locked')"
-                style="background:#dc3545;color:white;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-weight:bold;">
+                style="background:#dc3545;color:white;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-weight:bold;display:inline-block;width:auto;margin-top:0;">
                 Lock Controls
             </button>
         </div>
-        
+
         <hr style="margin:15px 0;">
 
         <h3 style="color:#28a745;margin-bottom:10px;">Site Analytics</h3>
-<button
-    class="teacher-btn-orange"
-    onclick="window.location.href='https://msclibrary-analytics.acyh.workers.dev/';"
-    style="font-size:1.1rem;padding:15px;">
-    Analytics
-</button>
+        <button
+            class="teacher-btn-orange"
+            onclick="window.location.href='https://msclibrary-analytics.acyh.workers.dev/';"
+            style="font-size:1.1rem;padding:15px;">
+            Analytics
+        </button>
         <hr style="margin:15px 0;">
 
         <h3 style="color:#28a745;margin-bottom:10px;">Manage Access Codes</h3>
@@ -318,17 +325,17 @@
                     <button
                         onclick="deleteSelectedCodes()"
                         id="deleteSelectedBtn"
-                        style="background:#dc3545;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;">
+                        style="background:#dc3545;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;display:inline-block;width:auto;margin-top:0;">
                         Delete Selected
                     </button>
                     <button
                         onclick="openDeleteAllModal()"
-                        style="background:#8b0000;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;">
+                        style="background:#8b0000;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;display:inline-block;width:auto;margin-top:0;">
                         Delete All
                     </button>
                     <button
                         onclick="loadCodes()"
-                        style="background:#17a2b8;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;">
+                        style="background:#17a2b8;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;display:inline-block;width:auto;margin-top:0;">
                         Refresh List
                     </button>
                 </div>
@@ -340,7 +347,8 @@
 </div>
 
 <footer>
-    <p>&copy; 2026 MSC Book Collection - Admin Area</p>
+    <p>&copy; copyright @ 2024–2026 <span>Coding credit: Atticus Herr</span> [all rights reserved!]</p>
+    <p>5th grade class 2024-2025</p>
 </footer>
 
 <!-- Teacher Auth Modal -->
@@ -418,7 +426,7 @@
     </div>
 </div>
 
-<!-- Add Code Modal (single + mass input) -->
+<!-- Add Code Modal -->
 <div id="addCodeModal" class="modal">
     <div class="modal-content" style="max-width:650px;">
 
@@ -430,7 +438,6 @@
 
         <h2>Add Access Codes</h2>
 
-        <!-- Choice: Single vs Mass -->
         <div id="addCodeChoiceSection" class="choice-modal-content">
             <h3>How would you like to add?</h3>
 
@@ -449,7 +456,6 @@
             </button>
         </div>
 
-        <!-- Single Input -->
         <div id="addCodeSingleSection" style="display:none;">
 
             <button
@@ -509,7 +515,6 @@
                 </div>
             </div>
 
-            <!-- Double-auth for teacher codes -->
             <div id="singleDoubleAuth" style="display:none;margin-top:10px;">
                 <div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:6px;padding:12px;">
                     <p style="font-weight:bold;color:#e65100;margin-bottom:8px;">
@@ -538,7 +543,6 @@
             <p id="singleAddMsg" style="font-weight:bold;margin-top:10px;"></p>
         </div>
 
-        <!-- Mass Input -->
         <div id="addCodeMassSection" style="display:none;">
 
             <button
@@ -578,7 +582,6 @@
                 </div>
             </div>
 
-            <!-- Double-auth for teacher codes -->
             <div id="massDoubleAuth" style="display:none;margin-bottom:15px;">
                 <div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:6px;padding:12px;">
                     <p style="font-weight:bold;color:#e65100;margin-bottom:8px;">
@@ -601,7 +604,7 @@
 
             <button
                 onclick="addMassRow()"
-                style="background-color:#6c757d;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;margin-bottom:15px;">
+                style="background-color:#6c757d;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;margin-bottom:15px;display:inline-block;width:auto;margin-top:0;">
                 + Add Row
             </button>
 
@@ -743,7 +746,7 @@
                         <button
                             type="button"
                             id="addNormalLookupBtn"
-                            style="background-color:#17a2b8;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;">
+                            style="background-color:#17a2b8;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;display:inline-block;width:auto;margin-top:0;">
                             Lookup
                         </button>
                     </div>
@@ -873,28 +876,28 @@
             <button
                 type="button"
                 id="btnDeleteSelected"
-                style="background-color:#dc3545;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;">
+                style="background-color:#dc3545;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;margin-top:0;">
                 Delete Selected
             </button>
 
             <button
                 type="button"
                 id="btnDeleteAll"
-                style="background-color:#8b0000;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;">
+                style="background-color:#8b0000;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;margin-top:0;">
                 Delete All
             </button>
 
             <button
                 type="button"
                 id="btnRefreshDelete"
-                style="background-color:#17a2b8;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;">
+                style="background-color:#17a2b8;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;cursor:pointer;margin-top:0;">
                 Refresh
             </button>
 
             <button
                 type="button"
                 onclick="closeModal('deleteBookModal')"
-                style="background-color:#6c757d;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;">
+                style="background-color:#6c757d;flex:1;min-width:150px;padding:12px 20px;border:none;color:white;border-radius:6px;margin-top:0;">
                 Cancel
             </button>
         </div>
@@ -931,6 +934,14 @@
             </div>
 
             <div class="form-group">
+                <label for="botmIsbn">ISBN / Barcode (Optional)</label>
+                <div style="display:flex;gap:10px;">
+                    <input type="text" id="botmIsbn" class="code-mgmt-input" style="flex:1;" placeholder="Scan or enter ISBN/Barcode">
+                    <button type="button" id="botmLookupBtn" style="background-color:#17a2b8;padding:10px 16px;border:none;color:white;border-radius:6px;cursor:pointer;display:inline-block;width:auto;margin-top:0;">Lookup</button>
+                </div>
+            </div>
+
+            <div class="form-group">
                 <label for="botmTitle">Book Title</label>
                 <input type="text" id="botmTitle" class="code-mgmt-input" required placeholder="e.g. The Great Gatsby">
             </div>
@@ -938,11 +949,6 @@
             <div class="form-group">
                 <label for="botmAuthor">Author</label>
                 <input type="text" id="botmAuthor" class="code-mgmt-input" required placeholder="e.g. F. Scott Fitzgerald">
-            </div>
-
-            <div class="form-group">
-                <label for="botmIsbn">ISBN / Barcode (Optional)</label>
-                <input type="text" id="botmIsbn" class="code-mgmt-input" placeholder="Scan or enter ISBN/Barcode">
             </div>
 
             <button type="submit" class="code-mgmt-btn" style="background-color:#007bff; margin-top: 10px;">
@@ -963,36 +969,6 @@
     </div>
 </div>
 
-<div id="updateLatestModal" class="modal">
-    <div class="modal-content">
-
-        <span
-            class="close-button"
-            onclick="closeModal('updateLatestModal')">
-            &times;
-        </span>
-
-        <h2>Update Latest Changelog</h2>
-
-        <form id="changelogForm">
-
-            <div class="form-group">
-                <label>Version Number</label>
-                <input type="text" id="changelogVersion" required placeholder="e.g. v1.2.0">
-            </div>
-
-            <div class="form-group">
-                <label>Update Message (Max 300 characters)</label>
-                <textarea id="changelogMessage" maxlength="300" required placeholder="Enter release summary..."></textarea>
-                <small style="color:#6c757d;display:block;margin-top:4px;">Maximum 300 characters.</small>
-            </div>
-
-            <button type="submit">Update Changelog</button>
-
-        </form>
-    </div>
-</div>
-
 <script src="script.js"></script>
 
 <script>
@@ -1007,7 +983,7 @@
         status.style.color = '#333';
         input.value = '';
         document.getElementById('teacherInactiveMsg').style.display = 'none';
-        modal.style.display = 'block';
+        modal.style.display = 'flex';
 
         setTimeout(() => {
             input.focus();
@@ -1096,7 +1072,7 @@
     }
 
     function openAddAccountModal() {
-        document.getElementById('addAccountModal').style.display = 'block';
+        document.getElementById('addAccountModal').style.display = 'flex';
     }
 
     /* ==================== CODE MANAGEMENT ==================== */
@@ -1199,7 +1175,7 @@
                         </div>
                         <button
                             onclick="removeCode('${c.id}')"
-                            style="background:#dc3545;color:white;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:0.85rem;">
+                            style="background:#dc3545;color:white;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:0.85rem;display:inline-block;width:auto;margin-top:0;">
                             Remove
                         </button>
                     </div>
@@ -1263,13 +1239,11 @@
         }
     }
 
-    /* --- Delete All --- */
-
     function openDeleteAllModal() {
         document.getElementById('deleteAllConfirmKey').value = '';
         document.getElementById('deleteAllConfirmText').value = '';
         document.getElementById('deleteAllMsg').innerText = '';
-        document.getElementById('deleteAllModal').style.display = 'block';
+        document.getElementById('deleteAllModal').style.display = 'flex';
     }
 
     async function confirmDeleteAll() {
@@ -1324,7 +1298,7 @@
 
     function openAddCodeModal() {
         showAddCodeSection('choice');
-        document.getElementById('addCodeModal').style.display = 'block';
+        document.getElementById('addCodeModal').style.display = 'flex';
     }
 
     function showAddCodeSection(section) {
@@ -1431,8 +1405,6 @@
             msgEl.style.color = "#dc3545";
         }
     }
-
-    /* --- Mass Input --- */
 
     function initMassRows() {
         const container = document.getElementById('massCodeContainer');
@@ -1581,14 +1553,13 @@
 
     window.addEventListener('click', event => {
         const modals = [
-            'teacherAuthModal', 
-            'addAccountModal', 
-            'addCodeModal', 
-            'deleteAllModal', 
-            'addBookModal', 
-            'deleteBookModal', 
-            'updateBotmModal', 
-            'updateLatestModal'
+            'teacherAuthModal',
+            'addAccountModal',
+            'addCodeModal',
+            'deleteAllModal',
+            'addBookModal',
+            'deleteBookModal',
+            'updateBotmModal'
         ];
 
         modals.forEach(id => {
