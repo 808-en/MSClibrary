@@ -795,12 +795,18 @@ function renderSheetRows(container, rows, tableType) {
     container.innerHTML = tableHtml;
 
     const returnBtns = container.querySelectorAll('.return-btn');
-    returnBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const reqId = this.getAttribute('data-reqid');
-            markAsReturned(reqId);
+returnBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+        const reqId = this.getAttribute('data-reqid');
+        const tr = this.closest('tr');
+        const cells = tr ? Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim()) : [];
+        markAsReturned(reqId, {
+            isbn: cells[2] || '',
+            title: cells[3] || '',
+            name: cells[5] || ''
         });
     });
+});
 }
 
 function renderAllAdminTables() {
@@ -887,37 +893,46 @@ async function loadAdminRequestsData(borrowContainer, returnContainer) {
     }
 }
 
-function markAsReturned(reqId) {
-    if (!reqId) {
-        alert("Missing Request ID for this row.");
+function markAsReturned(reqId, rowMeta = {}) {
+    const cleanId = (reqId || '').toString().trim();
+    if (!cleanId) {
+        alert("Missing Request ID for this row. Please check the Request ID column in the sheet.");
         return;
     }
 
-    const data = {
+    const payload = JSON.stringify({
         sheetTarget: "MarkReturned",
         action: "markReturned",
         type: "Return",
-        requestId: reqId,
-        requestID: reqId,
+        requestId: cleanId,
+        requestID: cleanId,
+        isbn: rowMeta.isbn || '',
+        title: rowMeta.title || '',
+        name: rowMeta.name || '',
         returned: "Y",
-        timestamp: new Date().getTime()
-    };
+        timestamp: Date.now()
+    });
 
     fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(data)
+        body: payload
     }).then(() => {
-        _returnedIds.add(reqId.toString().trim().toUpperCase());
+        _returnedIds.add(cleanId.toUpperCase());
         renderAllAdminTables();
-        alert(`Request ${reqId} marked as returned in the database!`);
+        alert(`Request ${cleanId} marked as returned. Verifying sheet in 2 seconds...`);
+        setTimeout(() => {
+            const dataContainer = document.getElementById('data-container');
+            const dataContainer1 = document.getElementById('data-container1');
+            loadAdminRequestsData(dataContainer, dataContainer1);
+        }, 2000);
     }).catch(error => {
         console.error(error);
         alert("Error sending return update to Google Sheet.");
     });
 }
-
 function setupReturnSearch() {
     const attachSearch = (inputId, dropdownId, titleId, authorId, nameId, roomId, isbnId) => {
         const input = document.getElementById(inputId);
