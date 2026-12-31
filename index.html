@@ -212,15 +212,6 @@
         </div>
     </div>
 
-    <div id="returnChoiceModal" class="modal">
-        <div class="modal-content choice-modal-content">
-            <span class="close-button" onclick="closeModal('returnChoiceModal')">&times;</span>
-            <h2>How would you like to return?</h2>
-            <button class="choice-btn" onclick="openModal('returnIsbnModal'); closeModal('returnChoiceModal')">By ISBN/Barcode</button>
-            <button class="choice-btn" onclick="openModal('returnManualModal'); closeModal('returnChoiceModal')">Manual Input</button>
-        </div>
-    </div>
-
     <div id="borrowIsbnModal" class="modal">
         <div class="modal-content">
             <span class="close-button" onclick="closeModal('borrowIsbnModal')">&times;</span>
@@ -277,73 +268,6 @@
         </div>
     </div>
 
-    <div id="returnIsbnModal" class="modal">
-        <div class="modal-content">
-            <span class="close-button" onclick="closeModal('returnIsbnModal')">&times;</span>
-            <h2>Return by ISBN</h2>
-            <form id="returnIsbnForm">
-                <div class="form-group">
-                    <label>Request ID or Search (Type Name / ID / Book Title)</label>
-                    <input type="text" id="returnRequestId" placeholder="e.g. REQ-ABC123XYZ or search borrower name...">
-                    <div id="returnSearchDropdown" class="search-dropdown"></div>
-                </div>
-                <div class="form-group">
-                    <label>ISBN (10, 13, or Barcode)</label>
-                    <div style="display:flex; gap:10px;">
-                        <input type="text" id="returnIsbnInput" required style="flex:1;" placeholder="Scan barcode here...">
-                    </div>
-                    <button type="button" id="returnLookupBtn" style="margin-top:10px; background-color:#17a2b8;">Lookup Book Info</button>
-                </div>
-                <div class="form-group">
-                    <label>Book Title (Auto-filled)</label>
-                    <input type="text" id="returnAutoTitle" readonly>
-                </div>
-                <div class="form-group">
-                    <label>Author (Auto-filled)</label>
-                    <input type="text" id="returnAutoAuthor" readonly>
-                </div>
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" id="returnName" placeholder="e.g. Billy Bob Joe" required style="width:100%;">
-                </div>
-                <div class="form-group">
-                    <label>Room Number</label>
-                    <select id="returnRoom" required style="width:100%;">
-                        <option value="" disabled selected>Select Room</option>
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="3">3</option>
-                        <option value="4">4</option>
-                        <option value="5">5</option>
-                        <option value="6">6</option>
-                        <option value="7">7</option>
-                        <option value="8">8</option>
-                        <option value="9">9</option>
-                        <option value="10">10</option>
-                        <option value="11">11</option>
-                        <option value="12">12</option>
-                        <option value="IDEA Studio">IDEA Studio</option>
-                        <option value="Music Room">Music Room</option>
-                        <option value="Front Office">Front Office</option>
-                        <option value="Staff Room">Staff Room</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Return Method</label>
-                    <div style="margin-bottom: 5px;">
-                        <input type="radio" id="pickupIsbn" name="returnMethodIsbn" value="I need my book picked up" required>
-                        <label for="pickupIsbn" style="display:inline; font-weight:normal;">I need my book picked up</label>
-                    </div>
-                    <div>
-                        <input type="radio" id="selfIsbn" name="returnMethodIsbn" value="I can return my book myself">
-                        <label for="selfIsbn" style="display:inline; font-weight:normal;">I can return my book myself</label>
-                    </div>
-                </div>
-                <button type="submit">Submit Return Request</button>
-            </form>
-        </div>
-    </div>
-
     <div id="borrowManualModal" class="modal overlay">
         <div class="modal-content">
             <span class="close-button" onclick="closeModal('borrowManualModal')">&times;</span>
@@ -393,62 +317,52 @@
         </div>
     </div>
 
-    <div id="returnManualModal" class="modal">
-        <div class="modal-content">
-            <span class="close-button" onclick="closeModal('returnManualModal')">&times;</span>
-            <h2>Manual Return Input</h2>
-            <form id="returnManualForm">
-                <div class="form-group">
-                    <label>Request ID or Search (Type Name / ID / ISBN / Book Title)</label>
-                    <input type="text" id="returnManualRequestId" placeholder="e.g. REQ-ABC123XYZ or search borrower name...">
-                    <div id="returnManualSearchDropdown" class="search-dropdown"></div>
-                </div>
-                <div class="form-group">
-                    <label>Book Title</label>
-                    <input type="text" id="returnManualTitle" required>
-                </div>
-                <div class="form-group">
-                    <label>Author</label>
-                    <input type="text" id="returnManualAuthor" required>
-                </div>
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" id="returnManualName" placeholder="e.g. Billy Bob Joe" required style="width:100%;">
-                </div>
-                <div class="form-group">
-                    <label>Room Number</label>
-                    <select id="returnManualRoom" required style="width:100%;">
-                        <option value="" disabled selected>Select Room</option>
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="3">3</option>
-                        <option value="4">4</option>
-                        <option value="5">5</option>
-                        <option value="6">6</option>
-                        <option value="7">7</option>
-                        <option value="8">8</option>
-                        <option value="9">9</option>
-                        <option value="10">10</option>
-                        <option value="11">11</option>
-                        <option value="12">12</option>
-                        <option value="IDEA Studio">IDEA Studio</option>
-                        <option value="Music Room">Music Room</option>
-                        <option value="Front Office">Front Office</option>
-                        <option value="Staff Room">Staff Room</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Return Method</label>
-                    <div style="margin-bottom: 5px;">
-                        <input type="radio" id="pickupManual" name="returnMethodManual" value="I need my book picked up" required>
-                        <label for="pickupManual" style="display:inline; font-weight:normal;">I need my book picked up</label>
+    <div id="returnRequestModal" class="modal">
+        <div class="modal-content return-modal-content">
+            <span class="close-button" onclick="closeModal('returnRequestModal')">&times;</span>
+            <h2><i class="fa-solid fa-rotate-left"></i> Find a Book to Return</h2>
+            <p>Search by any combination of book name, request ID, or ISBN. Select your loan from the shared results.</p>
+            <form id="returnRequestForm">
+                <div class="return-search-grid">
+                    <div class="form-group">
+                        <label for="returnSearchTitle">Book or borrower name</label>
+                        <input type="text" id="returnSearchTitle" autocomplete="off" placeholder="Search book or borrower name">
                     </div>
-                    <div>
-                        <input type="radio" id="selfManual" name="returnMethodManual" value="I can return my book myself">
-                        <label for="selfManual" style="display:inline; font-weight:normal;">I can return my book myself</label>
+                    <div class="form-group">
+                        <label for="returnSearchId">Request ID</label>
+                        <input type="text" id="returnSearchId" autocomplete="off" placeholder="Search by request ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="returnSearchIsbn">ISBN</label>
+                        <input type="text" id="returnSearchIsbn" autocomplete="off" placeholder="Search by ISBN or barcode">
                     </div>
                 </div>
-                <button type="submit">Submit Return Request</button>
+                <section id="returnSearchResults" class="return-search-results" aria-live="polite" aria-label="Matching borrowed books">
+                    <p>Enter a book name, request ID, or ISBN to find your loan.</p>
+                </section>
+                <section id="returnSelectedDetails" class="return-selected-details" hidden aria-labelledby="returnSelectedHeading">
+                    <h3 id="returnSelectedHeading">Confirm this is your book</h3>
+                    <div class="return-loan-summary">
+                        <img id="returnSelectedCover" alt="Selected book cover">
+                        <dl>
+                            <div><dt>Book</dt><dd id="returnSelectedTitle"></dd></div>
+                            <div><dt>Borrower</dt><dd id="returnSelectedBorrower"></dd></div>
+                            <div><dt>ISBN</dt><dd id="returnSelectedIsbn"></dd></div>
+                            <div><dt>Borrow date</dt><dd id="returnSelectedDate"></dd></div>
+                            <div><dt>Request ID</dt><dd id="returnSelectedId"></dd></div>
+                        </dl>
+                    </div>
+                    <div class="form-group return-confirmation">
+                        <input type="checkbox" id="returnConfirmOwnership" required>
+                        <label for="returnConfirmOwnership">Yes, this book is mine and this is me.</label>
+                    </div>
+                </section>
+                <fieldset class="return-method-group">
+                    <legend>Return arrangement</legend>
+                    <label><input type="radio" name="returnMethod" value="I can return my book myself" required> I can return my book myself</label>
+                    <label><input type="radio" name="returnMethod" value="I need my book picked up"> I need my book picked up</label>
+                </fieldset>
+                <button id="returnSubmitButton" type="submit" disabled>Submit Return Request</button>
             </form>
         </div>
     </div>

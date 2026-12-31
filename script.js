@@ -15,6 +15,10 @@ let _borrowRequestsData = [];
 let _borrowRowsRaw = [];
 let _returnRowsRaw = [];
 let _returnedIds = new Set();
+let _returnSearchRequests = [];
+let _returnSearchLoadPromise = null;
+let _returnSearchDataLoaded = false;
+let _selectedReturnRequest = null;
 
 function clearAdminSessionStorage() {
     localStorage.removeItem(ADMIN_SESSION_KEY);
@@ -127,10 +131,20 @@ function handleQueryParams() {
     if (window.location.hash === '#openBorrowForm') {
         openModal('borrowChoiceModal');
     } else if (window.location.hash === '#openReturnForm') {
-        openModal('returnChoiceModal');
+        openReturnModal();
     }
 
     if (!bookISBN) return;
+
+    if (type === 'return') {
+        setTimeout(() => {
+            openReturnModal();
+            const isbnInput = document.getElementById('returnSearchIsbn');
+            isbnInput.value = bookISBN;
+            isbnInput.dispatchEvent(new Event('input'));
+        }, 0);
+        return;
+    }
 
     setTimeout(async () => {
         const details = await getBookDetailsWithFallback(bookISBN);
@@ -145,16 +159,6 @@ function handleQueryParams() {
                 alert("Book details could not be auto-filled. Please fill in the remaining fields.");
             }
             openModal('borrowIsbnModal');
-        } else if (type === 'return') {
-            if (details) {
-                document.getElementById('returnIsbnInput').value = bookISBN;
-                document.getElementById('returnAutoTitle').value = details.title || '';
-                document.getElementById('returnAutoAuthor').value = details.author || '';
-            } else {
-                document.getElementById('returnIsbnInput').value = bookISBN;
-                alert("Book details could not be auto-filled. Please fill in the remaining fields.");
-            }
-            openModal('returnIsbnModal');
         }
     }, 500);
 }
@@ -198,9 +202,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const openReturnNav = document.getElementById('openReturnForm');
 
     if (btnProminentBorrow) btnProminentBorrow.addEventListener('click', (e) => { e.preventDefault(); openModal('borrowChoiceModal'); });
-    if (btnProminentReturn) btnProminentReturn.addEventListener('click', (e) => { e.preventDefault(); openModal('returnChoiceModal'); });
+    if (btnProminentReturn) btnProminentReturn.addEventListener('click', (e) => { e.preventDefault(); openReturnModal(); });
     if (openBorrowNav) openBorrowNav.addEventListener('click', (e) => { e.preventDefault(); openModal('borrowChoiceModal'); });
-    if (openReturnNav) openReturnNav.addEventListener('click', (e) => { e.preventDefault(); openModal('returnChoiceModal'); });
+    if (openReturnNav) openReturnNav.addEventListener('click', (e) => { e.preventDefault(); openReturnModal(); });
 
     const adminDateFilter = document.getElementById('adminDateFilter');
     if (adminDateFilter) {
@@ -218,20 +222,6 @@ document.addEventListener('DOMContentLoaded', function() {
         signature: document.getElementById('borrowSignature').value
     }), 'borrowIsbnModal');
 
-    setupFormSubmission('returnIsbnForm', 'Return', () => {
-        const returnMethodElement = document.querySelector('input[name="returnMethodIsbn"]:checked');
-        return {
-            requestId: document.getElementById('returnRequestId').value,
-            isbn: document.getElementById('returnIsbnInput').value,
-            title: document.getElementById('returnAutoTitle').value,
-            author: document.getElementById('returnAutoAuthor').value,
-            name: document.getElementById('returnName').value,
-            roomNumber: document.getElementById('returnRoom').value,
-            signature: '',
-            returnMethod: returnMethodElement ? returnMethodElement.value : ''
-        };
-    }, 'returnIsbnModal');
-
     setupFormSubmission('borrowManualForm', 'Borrow', () => ({
         isbn: 'Manual',
         title: document.getElementById('borrowManualTitle').value,
@@ -241,22 +231,7 @@ document.addEventListener('DOMContentLoaded', function() {
         signature: document.getElementById('borrowManualSignature').value
     }), 'borrowManualModal');
 
-    setupFormSubmission('returnManualForm', 'Return', () => {
-        const returnMethodElement = document.querySelector('input[name="returnMethodManual"]:checked');
-        return {
-            requestId: document.getElementById('returnManualRequestId').value,
-            isbn: 'Manual',
-            title: document.getElementById('returnManualTitle').value,
-            author: document.getElementById('returnManualAuthor').value,
-            name: document.getElementById('returnManualName').value,
-            roomNumber: document.getElementById('returnManualRoom').value,
-            signature: '',
-            returnMethod: returnMethodElement ? returnMethodElement.value : ''
-        };
-    }, 'returnManualModal');
-
     setupIsbnLookup('borrowLookupBtn', 'borrowIsbnInput', 'borrowAutoTitle', 'borrowAutoAuthor');
-    setupIsbnLookup('returnLookupBtn', 'returnIsbnInput', 'returnAutoTitle', 'returnAutoAuthor');
 
     const borrowIsbnInput = document.getElementById('borrowIsbnInput');
     if (borrowIsbnInput) {
@@ -264,16 +239,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 document.getElementById('borrowLookupBtn').click();
-            }
-        });
-    }
-
-    const returnIsbnInput = document.getElementById('returnIsbnInput');
-    if (returnIsbnInput) {
-        returnIsbnInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('returnLookupBtn').click();
             }
         });
     }
@@ -1009,57 +974,232 @@ function markAsReturned(reqId, rowMeta = {}) {
     });
 }
 
+function openReturnModal() {
+    const inputs = ['returnSearchTitle', 'returnSearchId', 'returnSearchIsbn'];
+    inputs.forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = '';
+    });
+    clearSelectedReturnRequest();
+    const results = document.getElementById('returnSearchResults');
+    if (results) results.innerHTML = '<p>Loading borrowed books...</p>';
+    openModal('returnRequestModal');
+    loadReturnSearchData();
+}
+
+async function loadReturnSearchData() {
+    if (_returnSearchDataLoaded) {
+        renderReturnSearchResults();
+        return;
+    }
+    if (_returnSearchLoadPromise) return _returnSearchLoadPromise;
+
+    const results = document.getElementById('returnSearchResults');
+    _returnSearchLoadPromise = (async () => {
+        try {
+            const [borrowResponse, returnResponse] = await Promise.all([
+                fetch(sheetUrl, { cache: 'no-store' }),
+                fetch(sheetReturnUrl, { cache: 'no-store' })
+            ]);
+            if (!borrowResponse.ok || !returnResponse.ok) {
+                throw new Error(`Borrow/return lookup failed (${borrowResponse.status}/${returnResponse.status}).`);
+            }
+
+            _borrowRowsRaw = parseCSV(await borrowResponse.text());
+            _returnRowsRaw = parseCSV(await returnResponse.text());
+            rebuildReturnedIds();
+
+            if (_borrowRowsRaw.length < 2) {
+                _returnSearchRequests = [];
+            } else {
+                const headers = _borrowRowsRaw[0];
+                const findIndex = (includes, fallback) => {
+                    const index = headers.findIndex(header => includes.some(term =>
+                        String(header || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(term)
+                    ));
+                    return index === -1 ? fallback : index;
+                };
+                const { returnedIndex, reqIdIndex } = getColumnIndices(headers);
+                const columns = {
+                    timestamp: findIndex(['timestamp', 'borrowdate', 'dateborrowed'], 0),
+                    requestId: reqIdIndex,
+                    isbn: findIndex(['isbn', 'barcode'], 2),
+                    title: findIndex(['bookname', 'booktitle', 'title'], 3),
+                    author: findIndex(['author'], 4),
+                    name: findIndex(['borrowername', 'fullname', 'studentname'], 5),
+                    room: findIndex(['roomnumber', 'room'], 6),
+                    returned: returnedIndex
+                };
+
+                _returnSearchRequests = _borrowRowsRaw.slice(1).map(row => ({
+                    timestamp: row[columns.timestamp] || '',
+                    requestId: String(row[columns.requestId] || '').trim(),
+                    isbn: String(row[columns.isbn] || '').trim(),
+                    title: String(row[columns.title] || '').trim(),
+                    author: String(row[columns.author] || '').trim(),
+                    name: String(row[columns.name] || '').trim(),
+                    room: String(row[columns.room] || '').trim(),
+                    returned: String(row[columns.returned] || '').trim().toUpperCase()
+                })).filter(item => item.requestId && item.title && item.name
+                    && !['Y', 'YES', 'RETURNED'].includes(item.returned)
+                    && !_returnedIds.has(item.requestId.toUpperCase()));
+            }
+            _returnSearchDataLoaded = true;
+            renderReturnSearchResults();
+        } catch (error) {
+            console.error('Could not load borrowed book records:', error);
+            if (results) results.innerHTML = '<p>Could not load borrowed books. Close this window and try again.</p>';
+            _returnSearchLoadPromise = null;
+            _returnSearchDataLoaded = false;
+        }
+    })();
+    return _returnSearchLoadPromise;
+}
+
+function normalizeReturnIsbn(value) {
+    return String(value || '').replace(/[^0-9a-z]/gi, '').toLowerCase();
+}
+
 function setupReturnSearch() {
-    const attachSearch = (inputId, dropdownId, titleId, authorId, nameId, roomId, isbnId) => {
-        const input = document.getElementById(inputId);
-        const dropdown = document.getElementById(dropdownId);
-        if (!input || !dropdown) return;
-
-        input.addEventListener('input', function() {
-            const query = this.value.trim().toLowerCase();
-            if (query.length === 0) {
-                dropdown.style.display = 'none';
-                dropdown.innerHTML = '';
-                toggleAutofillStrikethrough(false, [titleId, authorId, nameId, roomId]);
-                return;
-            }
-
-            const matches = _borrowRequestsData.filter(item =>
-                (item.requestId && item.requestId.toLowerCase().includes(query)) ||
-                (item.name && item.name.toLowerCase().includes(query)) ||
-                (item.isbn && item.isbn.toLowerCase().includes(query)) ||
-                (item.title && item.title.toLowerCase().includes(query))
-            ).slice(0, 8);
-
-            if (matches.length === 0) {
-                dropdown.style.display = 'none';
-                return;
-            }
-
-            dropdown.innerHTML = '';
-            matches.forEach(m => {
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'search-item';
-                itemDiv.innerHTML = `<strong>${m.requestId}</strong> | ${m.title} | ${m.name} | ISBN: ${m.isbn || 'N/A'} <br><small>${formatTimestamp(m.timestamp)}</small>`;
-                itemDiv.addEventListener('click', () => {
-                    input.value = m.requestId;
-                    if (titleId && document.getElementById(titleId)) document.getElementById(titleId).value = m.title;
-                    if (authorId && document.getElementById(authorId)) document.getElementById(authorId).value = m.author;
-                    if (nameId && document.getElementById(nameId)) document.getElementById(nameId).value = m.name;
-                    if (roomId && document.getElementById(roomId)) document.getElementById(roomId).value = m.room;
-                    if (isbnId && document.getElementById(isbnId)) document.getElementById(isbnId).value = m.isbn;
-
-                    dropdown.style.display = 'none';
-                    toggleAutofillStrikethrough(true, [titleId, authorId, nameId, roomId]);
-                });
-                dropdown.appendChild(itemDiv);
+    ['returnSearchTitle', 'returnSearchId', 'returnSearchIsbn'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) {
+            input.addEventListener('input', () => {
+                clearSelectedReturnRequest();
+                renderReturnSearchResults();
             });
-            dropdown.style.display = 'block';
-        });
-    };
+        }
+    });
 
-    attachSearch('returnRequestId', 'returnSearchDropdown', 'returnAutoTitle', 'returnAutoAuthor', 'returnName', 'returnRoom', 'returnIsbnInput');
-    attachSearch('returnManualRequestId', 'returnManualSearchDropdown', 'returnManualTitle', 'returnManualAuthor', 'returnManualName', 'returnManualRoom', null);
+    const confirmation = document.getElementById('returnConfirmOwnership');
+    const returnMethodInputs = document.querySelectorAll('input[name="returnMethod"]');
+    const updateButton = () => {
+        const checkedMethod = document.querySelector('input[name="returnMethod"]:checked');
+        const submitButton = document.getElementById('returnSubmitButton');
+        if (submitButton) {
+            submitButton.disabled = !_selectedReturnRequest || !confirmation?.checked || !checkedMethod;
+        }
+    };
+    if (confirmation) confirmation.addEventListener('change', updateButton);
+    returnMethodInputs.forEach(input => input.addEventListener('change', updateButton));
+
+    const form = document.getElementById('returnRequestForm');
+    if (form) {
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            if (!_selectedReturnRequest || !confirmation?.checked) {
+                alert('Select your borrowed book and confirm that it belongs to you.');
+                return;
+            }
+
+            const returnMethod = document.querySelector('input[name="returnMethod"]:checked');
+            if (!returnMethod) {
+                alert('Choose a return arrangement.');
+                return;
+            }
+
+            const item = _selectedReturnRequest;
+            submitToGoogleSheet({
+                requestId: item.requestId,
+                type: 'Return',
+                timestamp: Date.now(),
+                isbn: item.isbn || 'Manual',
+                title: item.title,
+                author: item.author,
+                name: item.name,
+                roomNumber: item.room,
+                signature: '',
+                returnMethod: returnMethod.value
+            }, null);
+            form.reset();
+            clearSelectedReturnRequest();
+            document.getElementById('returnSearchResults').innerHTML = '<p>Enter a book name, request ID, or ISBN to find your loan.</p>';
+            closeModal('returnRequestModal');
+        });
+    }
+}
+
+function clearSelectedReturnRequest() {
+    _selectedReturnRequest = null;
+    const details = document.getElementById('returnSelectedDetails');
+    if (details) details.hidden = true;
+    const confirmation = document.getElementById('returnConfirmOwnership');
+    if (confirmation) confirmation.checked = false;
+    document.querySelectorAll('input[name="returnMethod"]').forEach(input => { input.checked = false; });
+    const submitButton = document.getElementById('returnSubmitButton');
+    if (submitButton) submitButton.disabled = true;
+}
+
+function renderReturnSearchResults() {
+    const results = document.getElementById('returnSearchResults');
+    if (!results) return;
+
+    const titleQuery = document.getElementById('returnSearchTitle')?.value.trim().toLowerCase() || '';
+    const idQuery = document.getElementById('returnSearchId')?.value.trim().toLowerCase() || '';
+    const isbnQuery = normalizeReturnIsbn(document.getElementById('returnSearchIsbn')?.value);
+    if (!titleQuery && !idQuery && !isbnQuery) {
+        results.innerHTML = '<p>Enter a book name, request ID, or ISBN to find your loan.</p>';
+        return;
+    }
+
+    if (!_returnSearchDataLoaded) {
+        results.innerHTML = '<p>Loading borrowed books...</p>';
+        return;
+    }
+
+    const matches = _returnSearchRequests.filter(item =>
+        (!titleQuery || item.title.toLowerCase().includes(titleQuery) || item.name.toLowerCase().includes(titleQuery))
+        && (!idQuery || item.requestId.toLowerCase().includes(idQuery))
+        && (!isbnQuery || normalizeReturnIsbn(item.isbn).includes(isbnQuery))
+    ).slice(0, 20);
+
+    if (!matches.length) {
+        results.innerHTML = '<p>No matching active loan found. Check your search or contact the librarian.</p>';
+        return;
+    }
+
+    results.replaceChildren();
+    matches.forEach(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'return-result';
+        button.setAttribute('aria-pressed', String(_selectedReturnRequest?.requestId === item.requestId));
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        const detail = document.createElement('span');
+        detail.textContent = `Borrower: ${item.name} | Request ID: ${item.requestId} | ISBN: ${item.isbn || 'N/A'}`;
+        const date = document.createElement('small');
+        date.textContent = `Borrowed: ${formatTimestamp(item.timestamp) || 'Date unavailable'}`;
+        button.append(title, detail, date);
+        button.addEventListener('click', () => selectReturnRequest(item));
+        results.appendChild(button);
+    });
+}
+
+async function selectReturnRequest(item) {
+    _selectedReturnRequest = item;
+    const details = document.getElementById('returnSelectedDetails');
+    details.hidden = false;
+    document.getElementById('returnSelectedTitle').textContent = item.title;
+    document.getElementById('returnSelectedBorrower').textContent = item.name;
+    document.getElementById('returnSelectedIsbn').textContent = item.isbn || 'Not recorded';
+    document.getElementById('returnSelectedDate').textContent = formatTimestamp(item.timestamp) || 'Date unavailable';
+    document.getElementById('returnSelectedId').textContent = item.requestId;
+    const cover = document.getElementById('returnSelectedCover');
+    cover.alt = `Cover of ${item.title}`;
+    cover.onerror = () => {
+        cover.onerror = null;
+        cover.src = 'ERR_Cover_Image.jpeg';
+    };
+    cover.src = 'ERR_Cover_Image.jpeg';
+
+    if (item.isbn) {
+        const bookDetails = await findBookInSpreadsheet(item.isbn);
+        if (_selectedReturnRequest === item) {
+            cover.src = (bookDetails && bookDetails.cover) || getOpenLibraryCoverUrl(item.isbn) || 'ERR_Cover_Image.jpeg';
+        }
+    }
+    renderReturnSearchResults();
 }
 
 function toggleAutofillStrikethrough(enable, fieldIds) {
