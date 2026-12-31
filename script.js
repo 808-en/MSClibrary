@@ -1,17 +1,18 @@
 const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?output=csv';
 const sheetReturnUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?output=csv&gid=2128186552';
-const TOKEN_VALUE = "loggedInIdentifierRNBN480H39A=";
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
 const ADMIN_DB_URL = 'https://script.google.com/macros/s/AKfycbyvHlxSf3NoF8MBZQYiHvJrBmBhYVE6V_GcGhr8iSK6AeKs5SISoUN_Ho4owsjjV0_5Fw/exec';
 
 let libraryCatalogCache = null;
+let _sessionInterval = null;
+let _borrowRequestsData = [];
 
 async function fetchLibraryCatalog() {
     if (libraryCatalogCache) return libraryCatalogCache;
     try {
         const SHEET_ID = '1ZfFEooX7fWIMA9tMZlxcUndPfw2ebSHGJMLRIoyzyO0';
         const SHEET_NAME = 'Library Catalog';
-        const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+        const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
         const res = await fetch(CSV_URL);
         const text = await res.text();
         const rows = parseCSV(text);
@@ -77,12 +78,18 @@ function handleQueryParams() {
     const params = new URLSearchParams(window.location.search);
     const bookISBN = params.get('bookISBN');
     const type = params.get('type');
-    
+
+    if (window.location.hash === '#openBorrowForm') {
+        openModal('borrowChoiceModal');
+    } else if (window.location.hash === '#openReturnForm') {
+        openModal('returnChoiceModal');
+    }
+
     if (!bookISBN) return;
-    
+
     setTimeout(async () => {
         const details = await getBookDetailsWithFallback(bookISBN);
-        
+
         if (type === 'borrow' || type === null) {
             if (details) {
                 document.getElementById('borrowIsbnInput').value = bookISBN;
@@ -107,38 +114,23 @@ function handleQueryParams() {
     }, 500);
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    initSessionTimer();
-    setupModalHandlers();
-    setupTeacherControls();
-    setupBotmForm();
-    setupChangelogForm();
-    setupReturnSearch();
-    
-    fetchBotm();
-    fetchChangelog();
-    handleQueryParams();
-});
-
-let _sessionInterval = null;
-let _borrowRequestsData = [];
-
 function formatTimestamp(value) {
     if (!value) return '';
-    let strVal = String(value).trim();
-    let num = Number(strVal);
-    if (!isNaN(num) && num > 100000000) {
-        if (num < 10000000000) num = num * 1000;
-        let d = new Date(num);
-        if (!isNaN(d.getTime())) {
-            let m = String(d.getMonth() + 1).padStart(2, '0');
-            let day = String(d.getDate()).padStart(2, '0');
-            let h = String(d.getHours()).padStart(2, '0');
-            let min = String(d.getMinutes()).padStart(2, '0');
-            return `${m}/${day} ${h}:${min}`;
-        }
+    const strVal = String(value).trim();
+    const num = Number(strVal);
+    let d;
+
+    if (!Number.isNaN(num) && num > 100000000) {
+        const ms = num < 10000000000 ? num * 1000 : num;
+        d = new Date(ms);
+    } else {
+        d = new Date(strVal);
     }
-    return value;
+
+    if (Number.isNaN(d.getTime())) return value;
+
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -153,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnProminentReturn = document.getElementById('btnProminentReturn');
     const openBorrowNav = document.getElementById('openBorrowForm');
     const openReturnNav = document.getElementById('openReturnForm');
-    
+
     if (btnProminentBorrow) btnProminentBorrow.addEventListener('click', (e) => { e.preventDefault(); openModal('borrowChoiceModal'); });
     if (btnProminentReturn) btnProminentReturn.addEventListener('click', (e) => { e.preventDefault(); openModal('returnChoiceModal'); });
     if (openBorrowNav) openBorrowNav.addEventListener('click', (e) => { e.preventDefault(); openModal('borrowChoiceModal'); });
@@ -303,11 +295,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 cover: document.getElementById('addNormalCover').value,
                 quantity: document.getElementById('addNormalQuantity').value
             };
-            const payload = JSON.stringify(data);
-            Promise.all([
-                fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-                fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-            ]).then(() => {
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(data)
+            }).then(() => {
                 alert("Book added successfully.");
                 normalForm.reset();
                 closeModal('addBookModal');
@@ -323,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const inputs = document.querySelectorAll('.mass-isbn-input');
             const books = [];
-            for (let input of inputs) {
+            for (const input of inputs) {
                 const isbn = input.value.trim();
                 if (isbn) {
                     const details = await fetchBookDetailsFromAPI(isbn);
@@ -350,10 +343,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             const data = { action: "addMass", sheetTarget: "Library Catalog", books: books };
-            const payload = JSON.stringify(data);
-            Promise.all([
-                fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-            ]).then(() => {
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(data)
+            }).then(() => {
                 alert(books.length + " books added successfully.");
                 massForm.reset();
                 closeModal('addBookModal');
@@ -400,12 +395,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 alert('No books selected.');
                 return;
             }
-            const rows = Array.from(checked).map(cb => parseInt(cb.value));
+            const rows = Array.from(checked).map(cb => parseInt(cb.value, 10));
             const payload = JSON.stringify({ action: "deleteSelected", sheetTarget: "Library Catalog", rows: rows });
-            Promise.all([
-                fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-                fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-            ]).then(() => {
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: payload
+            }).then(() => {
                 alert('Deletion requested successfully.');
                 setTimeout(fetchDeleteChartData, 1500);
             });
@@ -418,10 +415,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (confirm("Are you sure you want to delete ALL books?")) {
                 if (confirm("FINAL WARNING: Click OK to delete the entire library database.")) {
                     const payload = JSON.stringify({ action: "deleteAll", sheetTarget: "Library Catalog" });
-                    Promise.all([
-                        fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-                        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-                    ]).then(() => {
+                    fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: payload
+                    }).then(() => {
                         alert('All books deleted.');
                         setTimeout(fetchDeleteChartData, 1500);
                     });
@@ -437,7 +436,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const openBotmBtn = document.getElementById('openUpdateBotmModal');
     if (openBotmBtn) {
-        openBotmBtn.addEventListener('click', () => openModal('updateBotmModal'));
+        openBotmBtn.addEventListener('click', () => {
+            openModal('updateBotmModal');
+            fetchUpcomingBotm();
+        });
     }
 
     const openChangelogBtn = document.getElementById('openUpdateLatestModal');
@@ -447,6 +449,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     fetchBotm();
     fetchChangelog();
+    handleQueryParams();
 });
 
 function initSessionTimer() {
@@ -512,7 +515,7 @@ function setupTeacherControls() {
         authForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const code = document.getElementById('teacherPinInput').value.trim();
-            
+
             try {
                 const res = await fetch(`/api/codes?teacherCode=${encodeURIComponent(code)}`);
                 const data = await res.json();
@@ -543,7 +546,6 @@ function setupFormSubmission(formId, type, dataExtractor, modalId) {
             const extracted = dataExtractor();
             const reqId = type === 'Borrow' ? 'REQ-' + Math.random().toString(36).substr(2, 9).toUpperCase() : extracted.requestId;
             const data = {
-                requestID: reqId,
                 requestId: reqId,
                 type: type,
                 timestamp: new Date().getTime(),
@@ -572,7 +574,7 @@ async function fetchBookDetailsFromAPI(isbn) {
                 return {
                     title: book.title || '',
                     author: book.authors ? book.authors.map(a => a.name).join(', ') : '',
-                    genre: book.subjects ? book.subjects.slice(0, 3).join(', ') : '',
+                    genre: book.subjects ? book.subjects.slice(0, 3).map(s => (typeof s === 'string' ? s : s.name)).join(', ') : '',
                     synopsis: typeof book.description === 'string' ? book.description : (book.description && book.description.value) || '',
                     cover: book.cover ? (book.cover.large || book.cover.medium || book.cover.small || '') : '',
                     grade: '',
@@ -615,9 +617,12 @@ function setupIsbnLookup(btnId, isbnInputId, titleInputId, authorInputId) {
 
 function submitToGoogleSheet(data, generatedId) {
     const payload = JSON.stringify(data);
-    Promise.all([
-        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-    ]).then(() => {
+    fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: payload
+    }).then(() => {
         if (generatedId) {
             alert(`Request successfully recorded! Your Request ID is: ${generatedId}. Please save it for returning.`);
         } else {
@@ -647,8 +652,8 @@ function setupModalHandlers() {
     const openAdd = document.getElementById('openAddBookModal');
     const openDel = document.getElementById('openDeleteBookModal');
 
-    if(openAdd) openAdd.addEventListener('click', () => openModal('addBookModal'));
-    if(openDel) openDel.addEventListener('click', () => { openModal('deleteBookModal'); fetchDeleteChartData(); });
+    if (openAdd) openAdd.addEventListener('click', () => openModal('addBookModal'));
+    if (openDel) openDel.addEventListener('click', () => { openModal('deleteBookModal'); fetchDeleteChartData(); });
 }
 
 function parseCSV(text) {
@@ -694,7 +699,7 @@ function renderSheetRows(container, rows) {
 
     let tableHtml = '<table><thead><tr>';
     for (let i = 0; i < maxCols; i++) {
-        tableHtml += `<th>${headers[i] || `Col ${i+1}`}</th>`;
+        tableHtml += `<th>${headers[i] || `Col ${i + 1}`}</th>`;
     }
     tableHtml += '<th>Actions</th>';
     tableHtml += '</tr></thead><tbody>';
@@ -706,7 +711,7 @@ function renderSheetRows(container, rows) {
         const rowStyle = isReturned ? 'text-decoration: line-through; color: green; font-weight: bold;' : '';
 
         tableHtml += `<tr style="${rowStyle}">`;
-        
+
         for (let i = 0; i < maxCols; i++) {
             let cell = rowData[i] || '';
             if (i === 0) {
@@ -716,15 +721,15 @@ function renderSheetRows(container, rows) {
                 cell = isReturned ? 'Y' : cell;
             }
             const safeCell = String(cell).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            tableHtml += `<td>${safeCell}</td>`; 
+            tableHtml += `<td>${safeCell}</td>`;
         }
-        
+
         if (!isReturned) {
             tableHtml += `<td><button class="action-btn return-btn" style="padding: 5px 15px; font-size: 1rem; min-width: auto;" data-reqid="${reqId}">Mark as Returned</button></td>`;
         } else {
-            tableHtml += `<td>Completed</td>`;
+            tableHtml += '<td>Completed</td>';
         }
-        
+
         tableHtml += '</tr>';
     });
     tableHtml += '</tbody></table>';
@@ -790,17 +795,16 @@ function markAsReturned(row, reqId, returnedIndex) {
         sheetTarget: "MarkReturned",
         action: "markReturned",
         type: "Return",
-        requestID: reqId,
         requestId: reqId,
         returned: "Y"
     };
 
-    const payload = JSON.stringify(data);
-
-    Promise.all([
-        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-        fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-    ]).then(() => {
+    fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+    }).then(() => {
         alert("Marked as returned successfully!");
     }).catch(error => {
         console.error(error);
@@ -838,7 +842,7 @@ function setupReturnSearch() {
                 return;
             }
 
-            const matches = _borrowRequestsData.filter(item => 
+            const matches = _borrowRequestsData.filter(item =>
                 (item.requestId && item.requestId.toLowerCase().includes(query)) ||
                 (item.name && item.name.toLowerCase().includes(query)) ||
                 (item.title && item.title.toLowerCase().includes(query))
@@ -891,27 +895,30 @@ function setupBotmForm() {
     if (form) {
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
+            const isbnEl = document.getElementById('botmIsbn') || document.getElementById('botmIsbnInput');
             const botmData = {
                 action: "updateBotm",
                 sheetTarget: "BOTM",
-                isbn: document.getElementById('botmIsbnInput') ? document.getElementById('botmIsbnInput').value : '',
+                isbn: isbnEl ? isbnEl.value : '',
                 month: document.getElementById('botmMonth') ? document.getElementById('botmMonth').value : '',
                 title: document.getElementById('botmTitle') ? document.getElementById('botmTitle').value : '',
                 author: document.getElementById('botmAuthor') ? document.getElementById('botmAuthor').value : '',
                 timestamp: new Date().getTime()
             };
 
-            const payload = JSON.stringify(botmData);
             try {
-                await Promise.all([
-                    fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-                    fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-                ]);
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(botmData)
+                });
                 alert("Book of the Month updated successfully!");
                 form.reset();
                 closeModal('updateBotmModal');
                 fetchBotm();
-            } catch(error) {
+                fetchUpcomingBotm();
+            } catch (error) {
                 alert("Error updating Book of the Month.");
             }
         });
@@ -920,7 +927,8 @@ function setupBotmForm() {
     const botmLookupBtn = document.getElementById('botmLookupBtn');
     if (botmLookupBtn) {
         botmLookupBtn.addEventListener('click', async () => {
-            const isbn = document.getElementById('botmIsbnInput').value.trim();
+            const isbnEl = document.getElementById('botmIsbn') || document.getElementById('botmIsbnInput');
+            const isbn = isbnEl ? isbnEl.value.trim() : '';
             if (!isbn) return alert("Please enter an ISBN first.");
             const details = await getBookDetailsWithFallback(isbn);
             if (details) {
@@ -938,7 +946,7 @@ async function fetchBotm() {
         const response = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=399990247&single=true&output=csv');
         const textData = await response.text();
         const rows = parseCSV(textData);
-        
+
         if (rows.length > 1) {
             const latest = rows[rows.length - 1];
             const month = latest[0] || 'N/A';
@@ -953,8 +961,31 @@ async function fetchBotm() {
             if (tEl) tEl.innerHTML = `<strong>Title:</strong> ${title}`;
             if (aEl) aEl.innerHTML = `<strong>Author:</strong> ${author}`;
         }
-    } catch(error) {
+    } catch (error) {
         console.error('Error fetching Book of the Month:', error);
+    }
+}
+
+async function fetchUpcomingBotm() {
+    const previewEl = document.getElementById('botmUpcomingPreview');
+    if (!previewEl) return;
+    try {
+        const response = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=399990247&single=true&output=csv');
+        const textData = await response.text();
+        const rows = parseCSV(textData);
+        if (rows.length <= 1) {
+            previewEl.innerHTML = '<p style="color:#6c757d;text-align:center;margin:0;font-size:0.9rem;">No upcoming schedule found.</p>';
+            return;
+        }
+        const items = rows.slice(1).reverse().map(r => {
+            const month = r[0] || 'N/A';
+            const title = r[1] || 'Unknown Title';
+            const author = r[2] || 'Unknown Author';
+            return `<div style="padding:6px 4px;border-bottom:1px solid #dee2e6;font-size:0.9rem;"><strong>${month}:</strong> ${title} — <em>${author}</em></div>`;
+        });
+        previewEl.innerHTML = items.join('');
+    } catch (error) {
+        previewEl.innerHTML = '<p style="color:#dc3545;text-align:center;margin:0;font-size:0.9rem;">Could not load schedule.</p>';
     }
 }
 
@@ -972,17 +1003,18 @@ function setupChangelogForm() {
                 timestamp: new Date().getTime()
             };
 
-            const payload = JSON.stringify(changelogData);
             try {
-                await Promise.all([
-                    fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }),
-                    fetch(ADMIN_DB_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload })
-                ]);
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(changelogData)
+                });
                 alert("Changelog updated successfully!");
                 form.reset();
                 closeModal('updateLatestModal');
                 fetchChangelog();
-            } catch(error) {
+            } catch (error) {
                 alert("Error updating Changelog.");
             }
         });
@@ -994,7 +1026,7 @@ async function fetchChangelog() {
         const response = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQaTqPVndPccN9h1-RYUulv59x-Ursqed9lsoDnMfejpp8VoI1DjYFh2Cq5Xr-471I8RcKX7vJ2yJgj/pub?gid=799275151&single=true&output=csv');
         const textData = await response.text();
         const rows = parseCSV(textData);
-        
+
         if (rows.length > 1) {
             const latest = rows[rows.length - 1];
             const version = latest[0] || '';
@@ -1005,7 +1037,7 @@ async function fetchChangelog() {
                 displayEl.textContent = `[${timeStr}] v${version}: ${msg}`;
             }
         }
-    } catch(error) {
+    } catch (error) {
         console.error('Error fetching Changelog:', error);
     }
 }
